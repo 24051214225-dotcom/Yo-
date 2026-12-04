@@ -13,10 +13,10 @@ mysql -u root -p < database/seed.sql
 
 Masukkan password MySQL saat diminta. Di phpMyAdmin, pilih **Import**, unggah dan jalankan `schema.sql` terlebih dahulu, lalu ulangi dengan `seed.sql`.
 
-Seed membuat akun demo berikut. Kata sandi demo adalah `password`; gunakan hanya untuk pengujian lokal dan jangan gunakan kredensial ini di lingkungan publik.
+Seed membuat akun demo berikut. Gunakan hanya untuk pengujian lokal dan jangan gunakan kredensial ini di lingkungan publik.
 
 - Email: `test@ayo-booking.local`
-- Kata sandi: `password`
+- Kata sandi: `AyoDemo#2026`
 
 Nilai `password` di tabel merupakan hash bcrypt agar dapat diverifikasi oleh API yang menggunakan bcrypt.
 

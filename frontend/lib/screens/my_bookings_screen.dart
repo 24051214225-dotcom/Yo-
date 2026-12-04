@@ -1,0 +1,362 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../config/app_theme.dart';
+import '../models/booking_model.dart';
+import '../models/category_model.dart';
+import '../services/api_exception.dart';
+import '../services/booking_service.dart';
+import '../services/field_service.dart';
+import '../utils/formatters.dart';
+import '../widgets/field_visual.dart';
+
+class MyBookingsScreen extends StatefulWidget {
+  const MyBookingsScreen({super.key});
+
+  @override
+  State<MyBookingsScreen> createState() => _MyBookingsScreenState();
+}
+
+class _MyBookingsScreenState extends State<MyBookingsScreen> {
+  final _bookingService = BookingService();
+  final _fieldService = FieldService();
+  List<CategoryModel> _categories = [];
+  List<BookingModel> _bookings = [];
+  int? _selectedCategoryId;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadInitial();
+  }
+
+  Future<void> _loadInitial() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final categories = await _fieldService.getCategories();
+      final bookings = await _bookingService.getMyBookings();
+      if (!mounted) return;
+      setState(() {
+        _categories = categories;
+        _bookings = bookings;
+      });
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } on FormatException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loadBookings() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final bookings = await _bookingService.getMyBookings(
+        categoryId: _selectedCategoryId,
+      );
+      if (mounted) setState(() => _bookings = bookings);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } on FormatException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'Riwayat booking',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Muat ulang',
+            onPressed: _loading ? null : _loadInitial,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: _loadInitial,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+          children: [
+            Text(
+              'Semua permainanmu, tersimpan rapi.',
+              style: TextStyle(color: Colors.blueGrey.shade600),
+            ),
+            const SizedBox(height: 18),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _HistoryFilter(
+                    label: 'Semua',
+                    selected: _selectedCategoryId == null,
+                    onTap: () => _selectCategory(null),
+                  ),
+                  ..._categories.map(
+                    (category) => _HistoryFilter(
+                      label: category.name,
+                      selected: _selectedCategoryId == category.id,
+                      onTap: () => _selectCategory(category.id),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (_loading) ...[
+              const SizedBox(height: 16),
+              const LinearProgressIndicator(),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 16),
+              _HistoryError(message: _error!, onRetry: _loadBookings),
+            ],
+            const SizedBox(height: 14),
+            if (!_loading && _bookings.isEmpty && _error == null)
+              const _EmptyHistory()
+            else
+              ..._bookings.map((booking) => _BookingCard(booking: booking)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _selectCategory(int? categoryId) {
+    if (_selectedCategoryId == categoryId) return;
+    setState(() => _selectedCategoryId = categoryId);
+    _loadBookings();
+  }
+}
+
+class _HistoryFilter extends StatelessWidget {
+  const _HistoryFilter({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) => onTap(),
+        showCheckmark: false,
+        selectedColor: AppTheme.emerald,
+        backgroundColor: Colors.white,
+        labelStyle: TextStyle(
+          color: selected ? Colors.white : AppTheme.ink,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class _BookingCard extends StatelessWidget {
+  const _BookingCard({required this.booking});
+
+  final BookingModel booking;
+
+  @override
+  Widget build(BuildContext context) {
+    final statusColor = switch (booking.status) {
+      'confirmed' => AppTheme.deepEmerald,
+      'cancelled' => const Color(0xFFB42318),
+      _ => const Color(0xFF9A6700),
+    };
+    final statusLabel = switch (booking.status) {
+      'confirmed' => 'Dikonfirmasi',
+      'cancelled' => 'Dibatalkan',
+      _ => 'Menunggu',
+    };
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 13),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(13),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 76,
+              height: 80,
+              child: FieldVisual(category: booking.categoryName, height: 80),
+            ),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          booking.fieldName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: statusColor.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          statusLabel,
+                          style: TextStyle(
+                            color: statusColor,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${booking.categoryName}  •  ${_formatBookingDate(booking.bookingDate)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.blueGrey.shade600,
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.schedule_rounded,
+                        size: 14,
+                        color: Colors.blueGrey.shade500,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${formatTime(booking.startTime)} - ${formatTime(booking.endTime)}',
+                        style: TextStyle(
+                          color: Colors.blueGrey.shade700,
+                          fontSize: 12,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        formatRupiah(booking.totalPrice),
+                        style: const TextStyle(
+                          color: AppTheme.deepEmerald,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatBookingDate(String value) {
+    final date = DateTime.tryParse(value);
+    return date == null
+        ? value
+        : DateFormat('d MMM yyyy', 'id_ID').format(date);
+  }
+}
+
+class _EmptyHistory extends StatelessWidget {
+  const _EmptyHistory();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 54),
+      child: Column(
+        children: [
+          Container(
+            width: 76,
+            height: 76,
+            decoration: BoxDecoration(
+              color: AppTheme.emerald.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.event_available_rounded,
+              color: AppTheme.emerald,
+              size: 36,
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Belum ada riwayat booking',
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Yuk, pilih lapangan dan mulai bermain.',
+            style: TextStyle(color: Colors.blueGrey.shade600),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HistoryError extends StatelessWidget {
+  const _HistoryError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF1F0),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Expanded(child: Text(message)),
+          TextButton(onPressed: onRetry, child: const Text('Coba lagi')),
+        ],
+      ),
+    );
+  }
+}

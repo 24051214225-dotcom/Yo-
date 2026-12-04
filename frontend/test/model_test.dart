@@ -1,0 +1,42 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:ayo_sewa_lapangan/models/booking_model.dart';
+import 'package:ayo_sewa_lapangan/models/field_model.dart';
+
+void main() {
+  test('field model reads numeric values returned by the API', () {
+    final field = FieldModel.fromJson({
+      'id': 4,
+      'category_id': 2,
+      'category_name': 'Padel',
+      'name': 'Padel Court B',
+      'description': 'Outdoor court',
+      'price_per_hour': 240000,
+      'open_hour': '08:00:00',
+      'close_hour': '23:00:00',
+    });
+
+    expect(field.categoryName, 'Padel');
+    expect(field.pricePerHour, 240000);
+    expect(field.openHour, '08:00:00');
+  });
+
+  test('booking model maps joined category and schedule fields', () {
+    final booking = BookingModel.fromJson({
+      'id': 9,
+      'field_id': 3,
+      'field_name': 'Padel Court A',
+      'category_id': 2,
+      'category_name': 'Padel',
+      'booking_date': '2026-12-10',
+      'start_time': '18:00:00',
+      'end_time': '20:00:00',
+      'total_price': 400000,
+      'status': 'confirmed',
+    });
+
+    expect(booking.categoryName, 'Padel');
+    expect(booking.endTime, '20:00:00');
+    expect(booking.totalPrice, 400000);
+  });
+}

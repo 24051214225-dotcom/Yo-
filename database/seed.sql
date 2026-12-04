@@ -5,7 +5,7 @@ VALUES (
   1,
   'Pengguna Demo',
   'test@ayo-booking.local',
-  '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy',
+  '$2a$12$RY4UzPpyMILxrLIgljQLDuZVL/ddldPU/SEpS7yQRJ8wgaI01OSia',
   '081234567890'
 );
 

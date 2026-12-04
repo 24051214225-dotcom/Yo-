@@ -1,0 +1,511 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../config/app_theme.dart';
+import '../models/field_model.dart';
+import '../services/api_exception.dart';
+import '../services/booking_service.dart';
+import '../services/field_service.dart';
+import '../utils/formatters.dart';
+import '../widgets/field_visual.dart';
+
+class FieldDetailScreen extends StatefulWidget {
+  const FieldDetailScreen({
+    required this.field,
+    required this.onBookingCreated,
+    super.key,
+  });
+
+  final FieldModel field;
+  final VoidCallback onBookingCreated;
+
+  @override
+  State<FieldDetailScreen> createState() => _FieldDetailScreenState();
+}
+
+class _FieldDetailScreenState extends State<FieldDetailScreen> {
+  final _fieldService = FieldService();
+  final _bookingService = BookingService();
+  DateTime _selectedDate = DateUtils.dateOnly(DateTime.now());
+  List<AvailabilitySlot> _slots = [];
+  String? _selectedStartTime;
+  String? _error;
+  int _durationHours = 1;
+  bool _loading = true;
+  bool _booking = false;
+  Timer? _availabilityRefresh;
+  int _availabilityRequest = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAvailability();
+    _availabilityRefresh = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (mounted && !_loading && !_booking) _loadAvailability();
+    });
+  }
+
+  @override
+  void dispose() {
+    _availabilityRefresh?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadAvailability() async {
+    final requestId = ++_availabilityRequest;
+    final requestedDate = DateFormat('yyyy-MM-dd').format(_selectedDate);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final slots = await _fieldService.getAvailability(
+        fieldId: widget.field.id,
+        date: requestedDate,
+      );
+      if (!mounted || requestId != _availabilityRequest) return;
+      setState(() {
+        _slots = slots;
+        final selectionValid =
+            _selectedStartTime != null &&
+            slots.any(
+              (slot) => slot.startTime == _selectedStartTime && slot.available,
+            );
+        if (!selectionValid) {
+          _selectedStartTime = null;
+          _durationHours = 1;
+        } else {
+          final maximumDuration = _maximumDurationFor(
+            slots,
+            _selectedStartTime,
+          );
+          if (_durationHours > maximumDuration) {
+            _durationHours = maximumDuration;
+          }
+        }
+      });
+    } on ApiException catch (error) {
+      if (mounted && requestId == _availabilityRequest) {
+        setState(() => _error = error.message);
+      }
+    } on FormatException catch (error) {
+      if (mounted && requestId == _availabilityRequest) {
+        setState(() => _error = error.message);
+      }
+    } finally {
+      if (mounted && requestId == _availabilityRequest) {
+        setState(() => _loading = false);
+      }
+    }
+  }
+
+  Future<void> _chooseDate() async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateUtils.dateOnly(DateTime.now()),
+      lastDate: DateUtils.dateOnly(
+        DateTime.now().add(const Duration(days: 365)),
+      ),
+      helpText: 'Pilih tanggal bermain',
+    );
+    if (date == null || !mounted) return;
+    setState(() {
+      _selectedDate = DateUtils.dateOnly(date);
+      _selectedStartTime = null;
+    });
+    _loadAvailability();
+  }
+
+  int _maximumDuration() {
+    return _maximumDurationFor(_slots, _selectedStartTime);
+  }
+
+  int _maximumDurationFor(List<AvailabilitySlot> slots, String? startTime) {
+    if (startTime == null) return 0;
+    final startIndex = slots.indexWhere((slot) => slot.startTime == startTime);
+    if (startIndex < 0) return 0;
+
+    var count = 0;
+    var expectedStart = slots[startIndex].startTime;
+    for (var index = startIndex; index < slots.length; index++) {
+      final slot = slots[index];
+      if (!slot.available || slot.startTime != expectedStart) break;
+      count++;
+      expectedStart = slot.endTime;
+    }
+    return count;
+  }
+
+  Future<void> _confirmBooking() async {
+    final startTime = _selectedStartTime;
+    if (startTime == null || _maximumDuration() < _durationHours) return;
+
+    final date = DateFormat('yyyy-MM-dd').format(_selectedDate);
+    final startMinutes = _minutesFromTime(startTime);
+    final endTime = _timeFromMinutes(startMinutes + (_durationHours * 60));
+    setState(() => _booking = true);
+    try {
+      await _bookingService.createBooking(
+        fieldId: widget.field.id,
+        bookingDate: date,
+        startTime: startTime,
+        endTime: endTime,
+      );
+      if (!mounted) return;
+      widget.onBookingCreated();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Booking berhasil dikonfirmasi.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      setState(() => _selectedStartTime = null);
+      await _loadAvailability();
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.message),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        if (error.statusCode == 409) _loadAvailability();
+      }
+    } on FormatException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _booking = false);
+    }
+  }
+
+  int _minutesFromTime(String value) {
+    final parts = value.split(':');
+    return int.parse(parts[0]) * 60 + int.parse(parts[1]);
+  }
+
+  String _timeFromMinutes(int value) {
+    final hour = (value ~/ 60).toString().padLeft(2, '0');
+    final minute = (value % 60).toString().padLeft(2, '0');
+    return '$hour:$minute';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final maximumDuration = _maximumDuration();
+    final totalPrice = widget.field.pricePerHour * _durationHours;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Detail lapangan')),
+      body: RefreshIndicator(
+        onRefresh: _loadAvailability,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+          children: [
+            FieldVisual(category: widget.field.categoryName, height: 190),
+            const SizedBox(height: 20),
+            Text(
+              widget.field.name,
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w900, letterSpacing: -0.5),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                _InfoPill(
+                  icon: Icons.sports_soccer_rounded,
+                  label: widget.field.categoryName,
+                ),
+                const SizedBox(width: 8),
+                _InfoPill(
+                  icon: Icons.schedule_rounded,
+                  label:
+                      '${formatTime(widget.field.openHour)} - ${formatTime(widget.field.closeHour)}',
+                ),
+              ],
+            ),
+            if (widget.field.description?.isNotEmpty == true) ...[
+              const SizedBox(height: 14),
+              Text(
+                widget.field.description!,
+                style: TextStyle(color: Colors.blueGrey.shade700, height: 1.5),
+              ),
+            ],
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Pilih tanggal',
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _chooseDate,
+                  icon: const Icon(Icons.calendar_month_rounded, size: 18),
+                  label: Text(
+                    DateFormat('d MMM yyyy', 'id_ID').format(_selectedDate),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                const Icon(Icons.circle, size: 9, color: AppTheme.emerald),
+                const SizedBox(width: 6),
+                const Text('Tersedia', style: TextStyle(fontSize: 12)),
+                const SizedBox(width: 14),
+                Icon(Icons.circle, size: 9, color: Colors.blueGrey.shade300),
+                const SizedBox(width: 6),
+                const Text('Sudah dibooking', style: TextStyle(fontSize: 12)),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (_loading && _slots.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(28),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              _AvailabilityError(message: _error!, onRetry: _loadAvailability)
+            else if (_slots.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 22),
+                child: Text('Tidak ada slot pada tanggal ini.'),
+              )
+            else
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: _slots.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  childAspectRatio: 1.72,
+                  crossAxisSpacing: 9,
+                  mainAxisSpacing: 9,
+                ),
+                itemBuilder: (context, index) {
+                  final slot = _slots[index];
+                  final selected = slot.startTime == _selectedStartTime;
+                  return _SlotTile(
+                    slot: slot,
+                    selected: selected,
+                    onTap: slot.available
+                        ? () => setState(() {
+                            _selectedStartTime = slot.startTime;
+                            _durationHours = 1;
+                          })
+                        : null,
+                  );
+                },
+              ),
+            if (_selectedStartTime != null && maximumDuration > 0) ...[
+              const SizedBox(height: 22),
+              Text(
+                'Durasi bermain',
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 9,
+                children: List.generate(maximumDuration, (index) {
+                  final hours = index + 1;
+                  final selected = hours == _durationHours;
+                  return ChoiceChip(
+                    label: Text('$hours jam'),
+                    selected: selected,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _durationHours = hours),
+                    selectedColor: AppTheme.emerald,
+                    labelStyle: TextStyle(
+                      color: selected ? Colors.white : AppTheme.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: Color(0xFFE7EEEA))),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Total harga',
+                      style: TextStyle(color: AppTheme.muted, fontSize: 12),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      formatRupiah(totalPrice),
+                      style: const TextStyle(
+                        color: AppTheme.deepEmerald,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+              FilledButton(
+                onPressed: _selectedStartTime == null || _booking || _loading
+                    ? null
+                    : _confirmBooking,
+                style: FilledButton.styleFrom(minimumSize: const Size(165, 50)),
+                child: _booking
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Konfirmasi booking'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoPill extends StatelessWidget {
+  const _InfoPill({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: const Color(0xFFE2EAE5)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: AppTheme.emerald),
+          const SizedBox(width: 6),
+          Text(label, style: const TextStyle(fontSize: 12)),
+        ],
+      ),
+    );
+  }
+}
+
+class _SlotTile extends StatelessWidget {
+  const _SlotTile({
+    required this.slot,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final AvailabilitySlot slot;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final booked = !slot.available;
+    final background = selected
+        ? AppTheme.emerald
+        : booked
+        ? const Color(0xFFE9EEEB)
+        : Colors.white;
+    final foreground = selected
+        ? Colors.white
+        : booked
+        ? Colors.blueGrey.shade400
+        : AppTheme.ink;
+    return Material(
+      color: background,
+      borderRadius: BorderRadius.circular(13),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(13),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(
+              color: selected
+                  ? AppTheme.emerald
+                  : booked
+                  ? const Color(0xFFE9EEEB)
+                  : const Color(0xFFDCE9E1),
+            ),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 8),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                formatTime(slot.startTime),
+                style: TextStyle(
+                  color: foreground,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                booked ? 'Terisi' : 'Tersedia',
+                style: TextStyle(color: foreground, fontSize: 10),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AvailabilityError extends StatelessWidget {
+  const _AvailabilityError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF1F0),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Expanded(child: Text(message)),
+          TextButton(onPressed: onRetry, child: const Text('Coba lagi')),
+        ],
+      ),
+    );
+  }
+}

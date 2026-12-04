@@ -1,0 +1,63 @@
+class FieldModel {
+  const FieldModel({
+    required this.id,
+    required this.categoryId,
+    required this.categoryName,
+    required this.name,
+    required this.pricePerHour,
+    required this.openHour,
+    required this.closeHour,
+    this.description,
+  });
+
+  final int id;
+  final int categoryId;
+  final String categoryName;
+  final String name;
+  final String? description;
+  final int pricePerHour;
+  final String openHour;
+  final String closeHour;
+
+  factory FieldModel.fromJson(Map<String, dynamic> json) {
+    return FieldModel(
+      id: _asInt(json['id']),
+      categoryId: _asInt(json['category_id']),
+      categoryName: json['category_name'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      description: json['description'] as String?,
+      pricePerHour: _asInt(json['price_per_hour']),
+      openHour: json['open_hour'] as String? ?? '08:00:00',
+      closeHour: json['close_hour'] as String? ?? '23:00:00',
+    );
+  }
+}
+
+class AvailabilitySlot {
+  const AvailabilitySlot({
+    required this.startTime,
+    required this.endTime,
+    required this.status,
+    required this.available,
+  });
+
+  final String startTime;
+  final String endTime;
+  final String status;
+  final bool available;
+
+  factory AvailabilitySlot.fromJson(Map<String, dynamic> json) {
+    return AvailabilitySlot(
+      startTime: json['start_time'] as String? ?? '',
+      endTime: json['end_time'] as String? ?? '',
+      status: json['status'] as String? ?? 'booked',
+      available: json['available'] == true,
+    );
+  }
+}
+
+int _asInt(Object? value) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  return int.tryParse(value?.toString() ?? '') ?? 0;
+}
