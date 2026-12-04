@@ -1,0 +1,37 @@
+USE ayo_booking;
+
+INSERT INTO users (id, name, email, password, phone)
+VALUES (
+  1,
+  'Pengguna Demo',
+  'test@ayo-booking.local',
+  '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy',
+  '081234567890'
+);
+
+INSERT INTO categories (id, name, description)
+VALUES
+  (1, 'Futsal', 'Lapangan untuk olahraga futsal.'),
+  (2, 'Padel', 'Lapangan untuk olahraga padel.'),
+  (3, 'Minisoccer', 'Lapangan untuk olahraga minisoccer.');
+
+INSERT INTO fields (
+  id, category_id, name, description, price_per_hour, open_hour, close_hour
+)
+VALUES
+  (1, 1, 'Futsal Arena A', 'Lapangan futsal rumput sintetis.', 120000, '08:00:00', '23:00:00'),
+  (2, 1, 'Futsal Arena B', 'Lapangan futsal indoor.', 150000, '08:00:00', '23:00:00'),
+  (3, 2, 'Padel Court A', 'Lapangan padel outdoor.', 200000, '08:00:00', '23:00:00'),
+  (4, 2, 'Padel Court B', 'Lapangan padel dengan pencahayaan malam.', 240000, '08:00:00', '23:00:00'),
+  (5, 3, 'Minisoccer Field A', 'Lapangan minisoccer rumput sintetis.', 300000, '08:00:00', '23:00:00'),
+  (6, 3, 'Minisoccer Field B', 'Lapangan minisoccer outdoor.', 350000, '08:00:00', '23:00:00');
+
+INSERT INTO bookings (
+  id, user_id, field_id, booking_date, start_time, end_time, total_price, status
+)
+VALUES
+  (1, 1, 1, '2026-11-20', '08:00:00', '09:00:00', 120000, 'confirmed'),
+  (2, 1, 3, '2026-11-24', '10:00:00', '12:00:00', 400000, 'confirmed'),
+  (3, 1, 5, '2026-11-28', '19:00:00', '20:00:00', 300000, 'cancelled'),
+  (4, 1, 2, '2026-12-02', '20:00:00', '21:00:00', 150000, 'confirmed'),
+  (5, 1, 6, '2026-12-03', '16:00:00', '18:00:00', 700000, 'pending');

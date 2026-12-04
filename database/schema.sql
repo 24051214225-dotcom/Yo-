@@ -1,0 +1,70 @@
+CREATE DATABASE IF NOT EXISTS ayo_booking
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE ayo_booking;
+
+CREATE TABLE IF NOT EXISTS users (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(254) NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  phone VARCHAR(20) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_users_email (email)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS categories (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name VARCHAR(30) NOT NULL,
+  description TEXT,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_categories_name (name),
+  CONSTRAINT chk_categories_name
+    CHECK (name IN ('Futsal', 'Padel', 'Minisoccer'))
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS fields (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  category_id INT UNSIGNED NOT NULL,
+  name VARCHAR(120) NOT NULL,
+  description TEXT,
+  price_per_hour INT UNSIGNED NOT NULL,
+  open_hour TIME NOT NULL,
+  close_hour TIME NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_fields_category_id (category_id),
+  CONSTRAINT fk_fields_category
+    FOREIGN KEY (category_id) REFERENCES categories (id)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+  CONSTRAINT chk_fields_operating_hours
+    CHECK (open_hour < close_hour)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS bookings (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id INT UNSIGNED NOT NULL,
+  field_id INT UNSIGNED NOT NULL,
+  booking_date DATE NOT NULL,
+  start_time TIME NOT NULL,
+  end_time TIME NOT NULL,
+  total_price INT UNSIGNED NOT NULL,
+  status ENUM('pending', 'confirmed', 'cancelled') NOT NULL DEFAULT 'confirmed',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_bookings_user_date (user_id, booking_date),
+  KEY idx_bookings_field_schedule (field_id, booking_date, start_time, end_time, status),
+  CONSTRAINT fk_bookings_user
+    FOREIGN KEY (user_id) REFERENCES users (id)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+  CONSTRAINT fk_bookings_field
+    FOREIGN KEY (field_id) REFERENCES fields (id)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+  CONSTRAINT chk_bookings_time_range
+    CHECK (start_time < end_time)
+) ENGINE=InnoDB;
