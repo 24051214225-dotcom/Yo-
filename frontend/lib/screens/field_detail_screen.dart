@@ -5,21 +5,25 @@ import 'package:intl/intl.dart';
 
 import '../config/app_theme.dart';
 import '../models/field_model.dart';
+import '../models/payment_method.dart';
 import '../services/api_exception.dart';
 import '../services/booking_service.dart';
 import '../services/field_service.dart';
 import '../utils/formatters.dart';
 import '../widgets/field_visual.dart';
+import 'payment_screen.dart';
 
 class FieldDetailScreen extends StatefulWidget {
   const FieldDetailScreen({
     required this.field,
     required this.onBookingCreated,
+    required this.onPaymentCompleted,
     super.key,
   });
 
   final FieldModel field;
   final VoidCallback onBookingCreated;
+  final VoidCallback onPaymentCompleted;
 
   @override
   State<FieldDetailScreen> createState() => _FieldDetailScreenState();
@@ -143,27 +147,32 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
     final startTime = _selectedStartTime;
     if (startTime == null || _maximumDuration() < _durationHours) return;
 
+    final paymentMethod = await _choosePaymentMethod();
+    if (paymentMethod == null || !mounted) return;
+
     final date = DateFormat('yyyy-MM-dd').format(_selectedDate);
     final startMinutes = _minutesFromTime(startTime);
     final endTime = _timeFromMinutes(startMinutes + (_durationHours * 60));
     setState(() => _booking = true);
     try {
-      await _bookingService.createBooking(
+      final booking = await _bookingService.createBooking(
         fieldId: widget.field.id,
         bookingDate: date,
         startTime: startTime,
         endTime: endTime,
+        paymentMethod: paymentMethod,
       );
       if (!mounted) return;
       widget.onBookingCreated();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Booking berhasil dikonfirmasi.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
       setState(() => _selectedStartTime = null);
-      await _loadAvailability();
+      _loadAvailability();
+      final paymentCompleted = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (_) => PaymentScreen(booking: booking)),
+      );
+      if (paymentCompleted == true && mounted) {
+        widget.onPaymentCompleted();
+        Navigator.of(context).pop();
+      }
     } on ApiException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -182,6 +191,45 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
     } finally {
       if (mounted) setState(() => _booking = false);
     }
+  }
+
+  Future<String?> _choosePaymentMethod() {
+    return showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Pilih metode pembayaran',
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Metode dapat diubah lagi pada halaman pembayaran.',
+                style: TextStyle(color: Colors.blueGrey.shade600),
+              ),
+              const SizedBox(height: 12),
+              ...PaymentMethod.all.map(
+                (method) => ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(method.icon, color: AppTheme.emerald),
+                  title: Text(method.name),
+                  subtitle: Text(method.description),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.pop(context, method.name),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   int _minutesFromTime(String value) {

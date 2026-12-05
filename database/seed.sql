@@ -27,11 +27,12 @@ VALUES
   (6, 3, 'Minisoccer Field B', 'Lapangan minisoccer outdoor.', 350000, '08:00:00', '23:00:00');
 
 INSERT INTO bookings (
-  id, user_id, field_id, booking_date, start_time, end_time, total_price, status
+  id, user_id, field_id, booking_date, start_time, end_time, total_price,
+  payment_method, payment_status, status
 )
 VALUES
-  (1, 1, 1, '2026-11-20', '08:00:00', '09:00:00', 120000, 'confirmed'),
-  (2, 1, 3, '2026-11-24', '10:00:00', '12:00:00', 400000, 'confirmed'),
-  (3, 1, 5, '2026-11-28', '19:00:00', '20:00:00', 300000, 'cancelled'),
-  (4, 1, 2, '2026-12-02', '20:00:00', '21:00:00', 150000, 'confirmed'),
-  (5, 1, 6, '2026-12-03', '16:00:00', '18:00:00', 700000, 'pending');
+  (1, 1, 1, '2026-11-20', '08:00:00', '09:00:00', 120000, 'QRIS', 'paid', 'confirmed'),
+  (2, 1, 3, '2026-11-24', '10:00:00', '12:00:00', 400000, 'Transfer Bank VA', 'paid', 'confirmed'),
+  (3, 1, 5, '2026-11-28', '19:00:00', '20:00:00', 300000, 'Bayar di Tempat', 'unpaid', 'cancelled'),
+  (4, 1, 2, '2026-12-02', '20:00:00', '21:00:00', 150000, 'QRIS', 'unpaid', 'confirmed'),
+  (5, 1, 6, '2026-12-03', '16:00:00', '18:00:00', 700000, 'Transfer Bank VA', 'unpaid', 'pending');

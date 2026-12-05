@@ -52,6 +52,8 @@ CREATE TABLE IF NOT EXISTS bookings (
   start_time TIME NOT NULL,
   end_time TIME NOT NULL,
   total_price INT UNSIGNED NOT NULL,
+  payment_method VARCHAR(50) NOT NULL DEFAULT 'QRIS',
+  payment_status ENUM('unpaid', 'paid') NOT NULL DEFAULT 'unpaid',
   status ENUM('pending', 'confirmed', 'cancelled') NOT NULL DEFAULT 'confirmed',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),

@@ -89,6 +89,7 @@ class _MainNavigationState extends State<MainNavigation> {
       HomeScreen(
         key: ValueKey('home-$_refreshKey'),
         onBookingCreated: () => setState(() => _refreshKey++),
+        onPaymentCompleted: () => setState(() => _selectedIndex = 1),
       ),
       MyBookingsScreen(key: ValueKey('bookings-$_refreshKey')),
       _ProfileScreen(user: widget.session.user, onLogout: widget.onLogout),

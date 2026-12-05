@@ -4,11 +4,13 @@ import 'package:intl/intl.dart';
 import '../config/app_theme.dart';
 import '../models/booking_model.dart';
 import '../models/category_model.dart';
+import '../models/payment_method.dart';
 import '../services/api_exception.dart';
 import '../services/booking_service.dart';
 import '../services/field_service.dart';
 import '../utils/formatters.dart';
 import '../widgets/field_visual.dart';
+import 'payment_screen.dart';
 
 class MyBookingsScreen extends StatefulWidget {
   const MyBookingsScreen({super.key});
@@ -73,6 +75,15 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     }
   }
 
+  Future<void> _payBooking(BookingModel booking) async {
+    final paid = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => PaymentScreen(booking: booking)),
+    );
+    if (paid == true && mounted) {
+      _loadBookings();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -132,7 +143,12 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
             if (!_loading && _bookings.isEmpty && _error == null)
               const _EmptyHistory()
             else
-              ..._bookings.map((booking) => _BookingCard(booking: booking)),
+              ..._bookings.map(
+                (booking) => _BookingCard(
+                  booking: booking,
+                  onPay: () => _payBooking(booking),
+                ),
+              ),
           ],
         ),
       ),
@@ -178,9 +194,10 @@ class _HistoryFilter extends StatelessWidget {
 }
 
 class _BookingCard extends StatelessWidget {
-  const _BookingCard({required this.booking});
+  const _BookingCard({required this.booking, required this.onPay});
 
   final BookingModel booking;
+  final VoidCallback onPay;
 
   @override
   Widget build(BuildContext context) {
@@ -255,7 +272,7 @@ class _BookingCard extends StatelessWidget {
                       fontSize: 12,
                     ),
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 8),
                   Row(
                     children: [
                       Icon(
@@ -282,6 +299,32 @@ class _BookingCard extends StatelessWidget {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 7,
+                    runSpacing: 7,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      _PaymentBadge(paid: booking.paymentStatus == 'paid'),
+                      _PaymentMethodTag(method: booking.paymentMethod),
+                    ],
+                  ),
+                  if (booking.paymentStatus != 'paid' &&
+                      booking.status != 'cancelled') ...[
+                    const SizedBox(height: 5),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: onPay,
+                        icon: const Icon(Icons.payments_outlined, size: 17),
+                        label: const Text('Bayar Sekarang'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppTheme.deepEmerald,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -296,6 +339,61 @@ class _BookingCard extends StatelessWidget {
     return date == null
         ? value
         : DateFormat('d MMM yyyy', 'id_ID').format(date);
+  }
+}
+
+class _PaymentBadge extends StatelessWidget {
+  const _PaymentBadge({required this.paid});
+
+  final bool paid;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = paid ? AppTheme.deepEmerald : const Color(0xFF9A6700);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        paid ? 'Lunas' : 'Belum Dibayar',
+        style: TextStyle(
+          color: color,
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+}
+
+class _PaymentMethodTag extends StatelessWidget {
+  const _PaymentMethodTag({required this.method});
+
+  final String method;
+
+  @override
+  Widget build(BuildContext context) {
+    final paymentMethod = PaymentMethod.all.firstWhere(
+      (item) => item.name == method,
+      orElse: () => PaymentMethod.all.first,
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(paymentMethod.icon, size: 14, color: AppTheme.muted),
+        const SizedBox(width: 4),
+        Text(
+          method,
+          style: const TextStyle(
+            color: AppTheme.muted,
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
   }
 }
 

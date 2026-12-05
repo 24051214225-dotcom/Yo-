@@ -13,6 +13,8 @@ mysql -u root -p < database/seed.sql
 
 Masukkan password MySQL saat diminta. Di phpMyAdmin, pilih **Import**, unggah dan jalankan `schema.sql` terlebih dahulu, lalu ulangi dengan `seed.sql`.
 
+Untuk database `ayo_booking` yang sudah dibuat sebelum kolom pembayaran ditambahkan, jalankan `migrations/001_add_booking_payment_columns.sql` satu kali sebelum menggunakan API versi terbaru.
+
 Seed membuat akun demo berikut. Gunakan hanya untuk pengujian lokal dan jangan gunakan kredensial ini di lingkungan publik.
 
 - Email: `test@ayo-booking.local`
@@ -62,9 +64,11 @@ erDiagram
         TIME start_time
         TIME end_time
         INT total_price
+        VARCHAR payment_method
+        ENUM payment_status
         ENUM status
         TIMESTAMP created_at
     }
 ```
 
-Foreign key menjaga relasi pengguna, kategori, lapangan, dan pemesanan. Indeks jadwal membantu pencarian bentrok; API tetap perlu memeriksa rentang waktu yang tumpang tindih secara transaksional saat menerima booking.
+Foreign key menjaga relasi pengguna, kategori, lapangan, dan pemesanan. `payment_method` menyimpan metode simulasi (QRIS, Transfer Bank VA, atau Bayar di Tempat), sedangkan `payment_status` mencatat `unpaid` atau `paid`. Indeks jadwal membantu pencarian bentrok; API tetap perlu memeriksa rentang waktu yang tumpang tindih secara transaksional saat menerima booking.

@@ -12,9 +12,14 @@ import '../widgets/field_visual.dart';
 import 'field_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({required this.onBookingCreated, super.key});
+  const HomeScreen({
+    required this.onBookingCreated,
+    required this.onPaymentCompleted,
+    super.key,
+  });
 
   final VoidCallback onBookingCreated;
+  final VoidCallback onPaymentCompleted;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -100,6 +105,7 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (_) => FieldDetailScreen(
           field: field,
           onBookingCreated: widget.onBookingCreated,
+          onPaymentCompleted: widget.onPaymentCompleted,
         ),
       ),
     );

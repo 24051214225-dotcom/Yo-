@@ -32,11 +32,15 @@ void main() {
       'start_time': '18:00:00',
       'end_time': '20:00:00',
       'total_price': 400000,
+      'payment_method': 'Transfer Bank VA',
+      'payment_status': 'unpaid',
       'status': 'confirmed',
     });
 
     expect(booking.categoryName, 'Padel');
     expect(booking.endTime, '20:00:00');
     expect(booking.totalPrice, 400000);
+    expect(booking.paymentMethod, 'Transfer Bank VA');
+    expect(booking.paymentStatus, 'unpaid');
   });
 }

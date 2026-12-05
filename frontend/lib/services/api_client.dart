@@ -36,6 +36,18 @@ class ApiClient {
     );
   }
 
+  Future<Map<String, dynamic>> patch(
+    String path, {
+    required Map<String, dynamic> body,
+    bool authenticated = false,
+  }) async {
+    final uri = _uri(path, const {});
+    final headers = await _headers(authenticated);
+    return _request(
+      () => _httpClient.patch(uri, headers: headers, body: jsonEncode(body)),
+    );
+  }
+
   Uri _uri(String path, Map<String, String> query) {
     final base = ApiConfig.baseUrl.endsWith('/')
         ? ApiConfig.baseUrl.substring(0, ApiConfig.baseUrl.length - 1)

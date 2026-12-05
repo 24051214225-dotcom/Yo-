@@ -25,8 +25,9 @@ Versi awal dibatasi pada:
 2. Melihat daftar lapangan dan jadwal yang tersedia menurut kategori: futsal, padel, dan minisoccer.
 3. Memesan lapangan untuk tanggal dan jam tertentu, dengan pencegahan bentrok jadwal.
 4. Melihat riwayat pemesanan pengguna yang dapat dikelompokkan atau difilter berdasarkan kategori olahraga.
+5. Simulasi pembayaran booking dengan metode QRIS, Transfer Bank VA, atau Bayar di Tempat; simulasi tidak memproses dana sungguhan.
 
-Fitur di luar scope awal meliputi pembayaran online, ulasan, chat, notifikasi, promosi, dan fitur administrasi/pengelolaan venue. Database menggunakan MySQL relasional; NoSQL dan layanan backend/BaaS seperti Firebase tidak digunakan.
+Fitur di luar scope awal meliputi pembayaran online sungguhan, ulasan, chat, notifikasi, promosi, dan fitur administrasi/pengelolaan venue. Database menggunakan MySQL relasional; NoSQL dan layanan backend/BaaS seperti Firebase tidak digunakan.
 
 ## Struktur folder
 

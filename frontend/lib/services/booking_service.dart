@@ -9,6 +9,7 @@ class BookingService {
     required String bookingDate,
     required String startTime,
     required String endTime,
+    required String paymentMethod,
   }) async {
     final response = await _client.post(
       'bookings',
@@ -18,13 +19,22 @@ class BookingService {
         'booking_date': bookingDate,
         'start_time': startTime,
         'end_time': endTime,
+        'payment_method': paymentMethod,
       },
     );
-    final booking = response['booking'];
-    if (booking is! Map<String, dynamic>) {
-      throw const FormatException('Respons booking tidak valid.');
-    }
-    return BookingModel.fromJson(booking);
+    return _parseBooking(response);
+  }
+
+  Future<BookingModel> confirmPayment({
+    required int bookingId,
+    required String paymentMethod,
+  }) async {
+    final response = await _client.patch(
+      'bookings/$bookingId/pay',
+      authenticated: true,
+      body: {'payment_method': paymentMethod},
+    );
+    return _parseBooking(response);
   }
 
   Future<List<BookingModel>> getMyBookings({int? categoryId}) async {
@@ -41,5 +51,13 @@ class BookingService {
         .whereType<Map<String, dynamic>>()
         .map(BookingModel.fromJson)
         .toList(growable: false);
+  }
+
+  BookingModel _parseBooking(Map<String, dynamic> response) {
+    final booking = response['booking'];
+    if (booking is! Map<String, dynamic>) {
+      throw const FormatException('Respons booking tidak valid.');
+    }
+    return BookingModel.fromJson(booking);
   }
 }
