@@ -44,7 +44,7 @@ const listFields = asyncHandler(async (req, res) => {
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
   const [fields] = await pool.execute(
     `SELECT f.id, f.category_id, c.name AS category_name, f.name, f.description,
-            f.price_per_hour, f.open_hour, f.close_hour, f.created_at
+            f.image_url, f.price_per_hour, f.open_hour, f.close_hour, f.created_at
      FROM fields f
      JOIN categories c ON c.id = f.category_id
      ${where}
@@ -52,6 +52,27 @@ const listFields = asyncHandler(async (req, res) => {
     values
   );
   return res.json({ fields });
+});
+
+const getFieldById = asyncHandler(async (req, res) => {
+  const fieldId = parsePositiveInteger(req.params.id);
+  if (fieldId === null) {
+    throw new HttpError(400, 'ID lapangan tidak valid.');
+  }
+
+  const [fields] = await pool.execute(
+    `SELECT f.id, f.category_id, c.name AS category_name, f.name, f.description,
+            f.image_url, f.price_per_hour, f.open_hour, f.close_hour, f.created_at
+     FROM fields f
+     JOIN categories c ON c.id = f.category_id
+     WHERE f.id = ?
+     LIMIT 1`,
+    [fieldId]
+  );
+  if (!fields[0]) {
+    throw new HttpError(404, 'Lapangan tidak ditemukan.');
+  }
+  return res.json({ field: fields[0] });
 });
 
 const getAvailability = asyncHandler(async (req, res) => {
@@ -115,4 +136,9 @@ const getAvailability = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { getAvailability, listCategories, listFields };
+module.exports = {
+  getAvailability,
+  getFieldById,
+  listCategories,
+  listFields
+};

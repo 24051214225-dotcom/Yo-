@@ -11,6 +11,7 @@ void main() {
       'category_name': 'Padel',
       'name': 'Padel Court B',
       'description': 'Outdoor court',
+      'image_url': 'https://example.test/padel.jpg',
       'price_per_hour': 240000,
       'open_hour': '08:00:00',
       'close_hour': '23:00:00',
@@ -19,6 +20,7 @@ void main() {
     expect(field.categoryName, 'Padel');
     expect(field.pricePerHour, 240000);
     expect(field.openHour, '08:00:00');
+    expect(field.imageUrl, 'https://example.test/padel.jpg');
   });
 
   test('booking model maps joined category and schedule fields', () {

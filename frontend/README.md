@@ -1,6 +1,6 @@
 # AYO Sewa Lapangan — Flutter
 
-Aplikasi Flutter untuk mendaftar/masuk, mencari lapangan futsal, padel, dan minisoccer, melihat ketersediaan per jam, membuat booking, serta memfilter riwayat booking.
+Aplikasi Flutter untuk mendaftar/masuk, mencari lapangan futsal, padel, dan minisoccer, melihat foto lapangan melalui `image_url` (dengan fallback gradasi), memeriksa ketersediaan per jam, membuat booking, serta memfilter riwayat booking.
 
 Alur pembayaran dibuat khusus simulasi: setelah booking pengguna memilih QRIS, Transfer Bank VA, atau Bayar di Tempat. Kode QR dan nomor VA yang ditampilkan tidak menerima pembayaran sungguhan; tombol konfirmasi memanggil API untuk memperbarui status menjadi lunas.
 

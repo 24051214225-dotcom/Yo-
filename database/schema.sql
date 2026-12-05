@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS fields (
   category_id INT UNSIGNED NOT NULL,
   name VARCHAR(120) NOT NULL,
   description TEXT,
+  image_url VARCHAR(500) DEFAULT NULL,
   price_per_hour INT UNSIGNED NOT NULL,
   open_hour TIME NOT NULL,
   close_hour TIME NOT NULL,

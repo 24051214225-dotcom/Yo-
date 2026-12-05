@@ -256,7 +256,11 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           children: [
-            FieldVisual(category: widget.field.categoryName, height: 190),
+            FieldVisual(
+              category: widget.field.categoryName,
+              imageUrl: widget.field.imageUrl,
+              height: 190,
+            ),
             const SizedBox(height: 20),
             Text(
               widget.field.name,

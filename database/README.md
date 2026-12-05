@@ -13,7 +13,7 @@ mysql -u root -p < database/seed.sql
 
 Masukkan password MySQL saat diminta. Di phpMyAdmin, pilih **Import**, unggah dan jalankan `schema.sql` terlebih dahulu, lalu ulangi dengan `seed.sql`.
 
-Untuk database `ayo_booking` yang sudah dibuat sebelum kolom pembayaran ditambahkan, jalankan `migrations/001_add_booking_payment_columns.sql` satu kali sebelum menggunakan API versi terbaru.
+Untuk database `ayo_booking` yang sudah dibuat sebelum kolom pembayaran dan gambar ditambahkan, jalankan migrasi satu kali secara berurutan: `migrations/001_add_booking_payment_columns.sql`, lalu `migrations/002_add_field_image_url.sql`. Migrasi kedua juga memperbarui dua lapangan Futsal demo yang sudah ada.
 
 Seed membuat akun demo berikut. Gunakan hanya untuk pengujian lokal dan jangan gunakan kredensial ini di lingkungan publik.
 
@@ -50,6 +50,7 @@ erDiagram
         INT category_id FK
         VARCHAR name
         TEXT description
+        VARCHAR image_url
         INT price_per_hour
         TIME open_hour
         TIME close_hour
@@ -71,4 +72,4 @@ erDiagram
     }
 ```
 
-Foreign key menjaga relasi pengguna, kategori, lapangan, dan pemesanan. `payment_method` menyimpan metode simulasi (QRIS, Transfer Bank VA, atau Bayar di Tempat), sedangkan `payment_status` mencatat `unpaid` atau `paid`. Indeks jadwal membantu pencarian bentrok; API tetap perlu memeriksa rentang waktu yang tumpang tindih secara transaksional saat menerima booking.
+Foreign key menjaga relasi pengguna, kategori, lapangan, dan pemesanan. `fields.image_url` menyimpan URL gambar lapangan dan boleh `NULL`; aplikasi menampilkan fallback gradasi jika URL kosong atau gagal dimuat. `payment_method` menyimpan metode simulasi (QRIS, Transfer Bank VA, atau Bayar di Tempat), sedangkan `payment_status` mencatat `unpaid` atau `paid`. Indeks jadwal membantu pencarian bentrok; API tetap perlu memeriksa rentang waktu yang tumpang tindih secara transaksional saat menerima booking.

@@ -7,6 +7,7 @@ class FieldModel {
     required this.pricePerHour,
     required this.openHour,
     required this.closeHour,
+    this.imageUrl,
     this.description,
   });
 
@@ -15,6 +16,7 @@ class FieldModel {
   final String categoryName;
   final String name;
   final String? description;
+  final String? imageUrl;
   final int pricePerHour;
   final String openHour;
   final String closeHour;
@@ -26,6 +28,7 @@ class FieldModel {
       categoryName: json['category_name'] as String? ?? '',
       name: json['name'] as String? ?? '',
       description: json['description'] as String?,
+      imageUrl: json['image_url'] as String?,
       pricePerHour: _asInt(json['price_per_hour']),
       openHour: json['open_hour'] as String? ?? '08:00:00',
       closeHour: json['close_hour'] as String? ?? '23:00:00',

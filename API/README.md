@@ -23,7 +23,8 @@ Akun dari seed lokal: `test@ayo-booking.local` / `AyoDemo#2026`. Ganti atau hapu
 | `POST` | `/api/auth/register` | Tidak | Daftar dengan `name`, `email`, `password`, `phone` |
 | `POST` | `/api/auth/login` | Tidak | Login dengan `email`, `password`; mengembalikan JWT dan profil |
 | `GET` | `/api/categories` | Tidak | Daftar kategori olahraga |
-| `GET` | `/api/fields` | Tidak | Daftar lapangan; filter opsional `category_id` dan `search` |
+| `GET` | `/api/fields` | Tidak | Daftar lapangan termasuk `image_url`; filter opsional `category_id` dan `search` |
+| `GET` | `/api/fields/:id` | Tidak | Detail lapangan termasuk `image_url` |
 | `GET` | `/api/fields/:id/availability?date=YYYY-MM-DD` | Tidak | Slot per jam dan status ketersediaan |
 | `POST` | `/api/bookings` | Bearer JWT | Buat booking; body: `field_id`, `booking_date`, `start_time`, `end_time`, `payment_method` (opsional, default `QRIS`) |
 | `PATCH` | `/api/bookings/:id/pay` | Bearer JWT | Konfirmasi pembayaran simulasi; `payment_method` opsional untuk memilih/mengubah metode |

@@ -425,7 +425,12 @@ class _FieldCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: FieldVisual(category: field.categoryName)),
+              Expanded(
+                child: FieldVisual(
+                  category: field.categoryName,
+                  imageUrl: field.imageUrl,
+                ),
+              ),
               const SizedBox(height: 12),
               Text(
                 field.name,

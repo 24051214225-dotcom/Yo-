@@ -16,15 +16,16 @@ VALUES
   (3, 'Minisoccer', 'Lapangan untuk olahraga minisoccer.');
 
 INSERT INTO fields (
-  id, category_id, name, description, price_per_hour, open_hour, close_hour
+  id, category_id, name, description, image_url, price_per_hour,
+  open_hour, close_hour
 )
 VALUES
-  (1, 1, 'Futsal Arena A', 'Lapangan futsal rumput sintetis.', 120000, '08:00:00', '23:00:00'),
-  (2, 1, 'Futsal Arena B', 'Lapangan futsal indoor.', 150000, '08:00:00', '23:00:00'),
-  (3, 2, 'Padel Court A', 'Lapangan padel outdoor.', 200000, '08:00:00', '23:00:00'),
-  (4, 2, 'Padel Court B', 'Lapangan padel dengan pencahayaan malam.', 240000, '08:00:00', '23:00:00'),
-  (5, 3, 'Minisoccer Field A', 'Lapangan minisoccer rumput sintetis.', 300000, '08:00:00', '23:00:00'),
-  (6, 3, 'Minisoccer Field B', 'Lapangan minisoccer outdoor.', 350000, '08:00:00', '23:00:00');
+  (1, 1, 'Nisrina Futsal Center', 'No 103 Sambikerep, Jl. Made Barat, Made, Surabaya Barat, Surabaya, Jawa Timur 60219', 'https://media.istockphoto.com/id/153971273/id/foto/pemandangan-dari-sudut-di-dalam-aula-gym-sekolah-yang-menyala.jpg?s=1024x1024&w=is&k=20&c=OE3i1xgYHRuHL5rT6PBhpQz-apQ0iRs-vbzyzta81TQ=', 120000, '08:00:00', '23:00:00'),
+  (2, 1, 'Baskhara Futsal Arena', 'Jl. Manyar Jaya Praja I No.47, Menur Pumpungan, Kec. Sukolilo, Surabaya, Jawa Timur 60118', 'https://media.istockphoto.com/id/481204432/id/foto/aula-permainan-olahraga.jpg?s=1024x1024&w=is&k=20&c=uAmO35_JiNOkNAKUL9MXf2VNu31u5zBtXicn6g0tqOQ=', 150000, '08:00:00', '23:00:00'),
+  (3, 2, 'Padel Court A', 'Lapangan padel outdoor.', NULL, 200000, '08:00:00', '23:00:00'),
+  (4, 2, 'Padel Court B', 'Lapangan padel dengan pencahayaan malam.', NULL, 240000, '08:00:00', '23:00:00'),
+  (5, 3, 'Minisoccer Field A', 'Lapangan minisoccer rumput sintetis.', NULL, 300000, '08:00:00', '23:00:00'),
+  (6, 3, 'Minisoccer Field B', 'Lapangan minisoccer outdoor.', NULL, 350000, '08:00:00', '23:00:00');
 
 INSERT INTO bookings (
   id, user_id, field_id, booking_date, start_time, end_time, total_price,
