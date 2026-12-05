@@ -85,7 +85,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         const SizedBox(height: 7),
                         Text(
                           'Daftar untuk pesan lapangan dengan mudah.',
-                          style: TextStyle(color: Colors.blueGrey.shade600),
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
                         ),
                         const SizedBox(height: 24),
                         TextFormField(
@@ -160,12 +164,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             minimumSize: const Size.fromHeight(52),
                           ),
                           child: _loading
-                              ? const SizedBox(
+                              ? SizedBox(
                                   width: 21,
                                   height: 21,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Colors.white,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onPrimary,
                                   ),
                                 )
                               : const Text('Daftar'),

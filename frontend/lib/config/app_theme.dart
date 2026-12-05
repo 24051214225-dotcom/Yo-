@@ -4,74 +4,128 @@ import 'package:google_fonts/google_fonts.dart';
 class AppTheme {
   AppTheme._();
 
-  static const emerald = Color(0xFF078B63);
-  static const deepEmerald = Color(0xFF056447);
-  static const page = Color(0xFFF5F8F6);
-  static const ink = Color(0xFF14231D);
-  static const muted = Color(0xFF738078);
+  static const sportRed = Color(0xFFD32F2F);
+  static const deepRed = Color(0xFFB71C1C);
+  static const brightRed = Color(0xFFEF5350);
 
-  static ThemeData get light {
-    final scheme =
-        ColorScheme.fromSeed(
-          seedColor: emerald,
-          brightness: Brightness.light,
-          surface: Colors.white,
-        ).copyWith(
-          primary: emerald,
-          onPrimary: Colors.white,
-          secondary: deepEmerald,
-          surface: Colors.white,
-          onSurface: ink,
-          error: const Color(0xFFB42318),
-        );
+  static LinearGradient heroGradient(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return LinearGradient(
+      colors: isDark
+          ? const [Color(0xFF8F171B), Color(0xFFD32F2F)]
+          : const [Color(0xFFB71C1C), Color(0xFFE53935)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    );
+  }
+
+  static ThemeData get light => _buildTheme(Brightness.light);
+
+  static ThemeData get dark => _buildTheme(Brightness.dark);
+
+  static ThemeData _buildTheme(Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
+    final surface = isDark ? const Color(0xFF1E2025) : Colors.white;
+    final page = isDark ? const Color(0xFF121212) : const Color(0xFFF8F9FA);
+    final primary = isDark ? brightRed : sportRed;
+    final onSurface = isDark ? const Color(0xFFF1F1F1) : const Color(0xFF17191D);
+    final muted = isDark ? const Color(0xFFB2B7C0) : const Color(0xFF646B75);
+    final outline = isDark ? const Color(0xFF41444B) : const Color(0xFFE1E4E8);
+
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: primary,
+      brightness: brightness,
+      surface: surface,
+    ).copyWith(
+      primary: primary,
+      onPrimary: isDark ? const Color(0xFF2A0000) : Colors.white,
+      primaryContainer: isDark
+          ? const Color(0xFF5F2428)
+          : const Color(0xFFFFE8E7),
+      onPrimaryContainer: isDark
+          ? const Color(0xFFFFDAD8)
+          : const Color(0xFF781D1D),
+      secondary: isDark ? const Color(0xFFFFB74D) : const Color(0xFF8A4B08),
+      onSecondary: isDark ? const Color(0xFF302000) : Colors.white,
+      secondaryContainer: isDark
+          ? const Color(0xFF4A3516)
+          : const Color(0xFFFFF0D6),
+      onSecondaryContainer: isDark
+          ? const Color(0xFFFFDFA8)
+          : const Color(0xFF523500),
+      tertiary: isDark ? const Color(0xFFFFB74D) : const Color(0xFF8A4B08),
+      onTertiary: isDark ? const Color(0xFF302000) : Colors.white,
+      tertiaryContainer: isDark
+          ? const Color(0xFF4A3516)
+          : const Color(0xFFFFF0D6),
+      onTertiaryContainer: isDark
+          ? const Color(0xFFFFDFA8)
+          : const Color(0xFF523500),
+      surface: surface,
+      onSurface: onSurface,
+      onSurfaceVariant: muted,
+      outline: outline,
+      outlineVariant: outline,
+      error: isDark ? const Color(0xFFFF8A80) : const Color(0xFFB3261E),
+      errorContainer: isDark
+          ? const Color(0xFF5B2523)
+          : const Color(0xFFFCE8E6),
+      onErrorContainer: isDark
+          ? const Color(0xFFFFDAD6)
+          : const Color(0xFF7E1B16),
+    );
+    final baseTextTheme = isDark
+        ? ThemeData.dark().textTheme
+        : ThemeData.light().textTheme;
 
     return ThemeData(
       useMaterial3: true,
-      colorScheme: scheme,
+      brightness: brightness,
+      colorScheme: colorScheme,
       scaffoldBackgroundColor: page,
-      textTheme: ThemeData.light().textTheme.apply(
+      textTheme: baseTextTheme.apply(
         fontFamily: GoogleFonts.inter().fontFamily,
-        bodyColor: ink,
-        displayColor: ink,
+        bodyColor: onSurface,
+        displayColor: onSurface,
       ),
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: page,
-        foregroundColor: ink,
+        foregroundColor: onSurface,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
         elevation: 0,
       ),
       cardTheme: CardThemeData(
-        color: Colors.white,
+        color: surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: Color(0xFFE7EEEA)),
+          side: BorderSide(color: outline),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 15,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE2EAE5)),
+          borderSide: BorderSide(color: outline),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE2EAE5)),
+          borderSide: BorderSide(color: outline),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: emerald, width: 1.5),
+          borderSide: BorderSide(color: primary, width: 1.5),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: Colors.white,
-        indicatorColor: emerald.withValues(alpha: 0.12),
+        backgroundColor: surface,
+        indicatorColor: primary.withValues(alpha: 0.16),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
             fontSize: 12,
@@ -80,6 +134,15 @@ class AppTheme {
                 : FontWeight.w500,
           ),
         ),
+      ),
+      dividerTheme: DividerThemeData(color: outline),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
       ),
     );
   }

@@ -15,11 +15,15 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({
     required this.onBookingCreated,
     required this.onPaymentCompleted,
+    required this.themeMode,
+    required this.onToggleTheme,
     super.key,
   });
 
   final VoidCallback onBookingCreated;
   final VoidCallback onPaymentCompleted;
+  final ThemeMode themeMode;
+  final VoidCallback onToggleTheme;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -123,12 +127,12 @@ class _HomeScreenState extends State<HomeScreen> {
               width: 35,
               height: 35,
               decoration: BoxDecoration(
-                color: AppTheme.emerald,
+                color: Theme.of(context).colorScheme.primary,
                 borderRadius: BorderRadius.circular(11),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.sports_soccer_rounded,
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.onPrimary,
                 size: 21,
               ),
             ),
@@ -140,6 +144,17 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: widget.themeMode == ThemeMode.dark
+                ? 'Aktifkan tema terang'
+                : 'Aktifkan tema gelap',
+            onPressed: widget.onToggleTheme,
+            icon: Icon(
+              widget.themeMode == ThemeMode.dark
+                  ? Icons.light_mode_rounded
+                  : Icons.dark_mode_rounded,
+            ),
+          ),
           IconButton(
             tooltip: 'Muat ulang',
             onPressed: _loading ? null : _loadInitial,
@@ -233,8 +248,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     Text(
                       '${_fields.length} tersedia',
-                      style: const TextStyle(
-                        color: AppTheme.muted,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -296,11 +311,7 @@ class _WelcomeBanner extends StatelessWidget {
       padding: const EdgeInsets.all(23),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF087451), Color(0xFF0DA574)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: AppTheme.heroGradient(context),
       ),
       child: Stack(
         children: [
@@ -325,10 +336,10 @@ class _WelcomeBanner extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(30),
                 ),
-                child: const Text(
+                child: Text(
                   'WAKTUNYA MAIN',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onPrimary,
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 1.4,
@@ -339,23 +350,29 @@ class _WelcomeBanner extends StatelessWidget {
               Text(
                 'Main bareng,\nbooking gampang.',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onPrimary,
                   fontWeight: FontWeight.w900,
                   height: 1.15,
                   letterSpacing: -0.5,
                 ),
               ),
               const SizedBox(height: 9),
-              const Text(
+              Text(
                 'Futsal, padel, dan minisoccer ada di sini.',
-                style: TextStyle(color: Colors.white70, fontSize: 13),
+                style: TextStyle(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onPrimary
+                      .withValues(alpha: 0.78),
+                  fontSize: 13,
+                ),
               ),
               const SizedBox(height: 18),
               FilledButton.tonal(
                 onPressed: onBrowse,
                 style: FilledButton.styleFrom(
-                  foregroundColor: AppTheme.deepEmerald,
-                  backgroundColor: Colors.white,
+                  foregroundColor: Theme.of(context).colorScheme.onSurface,
+                  backgroundColor: Theme.of(context).colorScheme.surface,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 12,
@@ -394,13 +411,17 @@ class _CategoryChip extends StatelessWidget {
         selected: selected,
         onSelected: (_) => onTap(),
         showCheckmark: false,
-        selectedColor: AppTheme.emerald,
-        backgroundColor: Colors.white,
+        selectedColor: Theme.of(context).colorScheme.primary,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         side: BorderSide(
-          color: selected ? AppTheme.emerald : const Color(0xFFE2EAE5),
+          color: selected
+              ? Theme.of(context).colorScheme.primary
+              : Theme.of(context).colorScheme.outlineVariant,
         ),
         labelStyle: TextStyle(
-          color: selected ? Colors.white : AppTheme.ink,
+          color: selected
+              ? Theme.of(context).colorScheme.onPrimary
+              : Theme.of(context).colorScheme.onSurface,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -445,30 +466,30 @@ class _FieldCard extends StatelessWidget {
                   Icon(
                     Icons.schedule_rounded,
                     size: 15,
-                    color: Colors.blueGrey.shade500,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 5),
                   Expanded(
                     child: Text(
                       '${formatTime(field.openHour)} - ${formatTime(field.closeHour)}',
                       style: TextStyle(
-                        color: Colors.blueGrey.shade600,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 12,
                       ),
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.arrow_forward_rounded,
                     size: 18,
-                    color: AppTheme.emerald,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                 ],
               ),
               const SizedBox(height: 7),
               Text(
                 '${formatRupiah(field.pricePerHour)} / jam',
-                style: const TextStyle(
-                  color: AppTheme.deepEmerald,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -492,7 +513,7 @@ class _EmptyFields extends StatelessWidget {
           Icon(
             Icons.sports_outlined,
             size: 50,
-            color: Colors.blueGrey.shade300,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: 12),
           const Text(
@@ -502,7 +523,9 @@ class _EmptyFields extends StatelessWidget {
           const SizedBox(height: 5),
           Text(
             'Coba ubah kategori atau kata kunci.',
-            style: TextStyle(color: Colors.blueGrey.shade600),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -521,14 +544,25 @@ class _InlineError extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF1F0),
+        color: Theme.of(context).colorScheme.errorContainer,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline_rounded, color: Color(0xFFB42318)),
+          Icon(
+            Icons.error_outline_rounded,
+            color: Theme.of(context).colorScheme.error,
+          ),
           const SizedBox(width: 10),
-          Expanded(child: Text(message, style: const TextStyle(fontSize: 13))),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onErrorContainer,
+                fontSize: 13,
+              ),
+            ),
+          ),
           TextButton(onPressed: onRetry, child: const Text('Coba lagi')),
         ],
       ),

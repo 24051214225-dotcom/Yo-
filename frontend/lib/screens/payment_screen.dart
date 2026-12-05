@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../config/app_theme.dart';
 import '../models/booking_model.dart';
 import '../models/payment_method.dart';
 import '../services/api_exception.dart';
@@ -76,9 +75,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
         context: context,
         barrierDismissible: false,
         builder: (context) => AlertDialog(
-          icon: const Icon(
+          icon: Icon(
             Icons.check_circle_rounded,
-            color: AppTheme.emerald,
+            color: Theme.of(context).colorScheme.primary,
             size: 46,
           ),
           title: const Text('Pembayaran berhasil'),
@@ -199,12 +198,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
             Container(
               padding: const EdgeInsets.all(13),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF1F0),
+                color: Theme.of(context).colorScheme.errorContainer,
                 borderRadius: BorderRadius.circular(13),
               ),
               child: Text(
                 _error!,
-                style: const TextStyle(color: Color(0xFFB42318)),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onErrorContainer,
+                ),
               ),
             ),
           ],
@@ -214,7 +215,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             'konfirmasi akan menandai pembayaran sebagai lunas.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Colors.blueGrey.shade600,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 12,
               height: 1.45,
             ),
@@ -225,9 +226,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
         top: false,
         child: Container(
           padding: const EdgeInsets.fromLTRB(20, 13, 20, 16),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(top: BorderSide(color: Color(0xFFE7EEEA))),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            border: Border(
+              top: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
           ),
           child: FilledButton(
             onPressed: _confirming ? null : _confirmPayment,
@@ -235,12 +240,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
               minimumSize: const Size.fromHeight(52),
             ),
             child: _confirming
-                ? const SizedBox(
+                ? SizedBox(
                     width: 21,
                     height: 21,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.onPrimary,
                     ),
                   )
                 : Text(
@@ -264,14 +269,18 @@ class _PaymentBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: isPaid ? const Color(0xFFE8F6EF) : const Color(0xFFFFF7E7),
+        color: isPaid
+            ? Theme.of(context).colorScheme.primaryContainer
+            : Theme.of(context).colorScheme.secondaryContainer,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
         children: [
           Icon(
             isPaid ? Icons.check_circle_rounded : Icons.timer_outlined,
-            color: isPaid ? AppTheme.emerald : const Color(0xFF9A6700),
+            color: isPaid
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.tertiary,
             size: 27,
           ),
           const SizedBox(width: 12),
@@ -289,7 +298,9 @@ class _PaymentBanner extends StatelessWidget {
                       ? 'Booking kamu sudah terbayar.'
                       : 'Batas waktu simulasi: $remainingTime',
                   style: TextStyle(
-                    color: Colors.blueGrey.shade700,
+                    color: isPaid
+                        ? Theme.of(context).colorScheme.onPrimaryContainer
+                        : Theme.of(context).colorScheme.onSecondaryContainer,
                     fontSize: 12,
                   ),
                 ),
@@ -315,13 +326,18 @@ class _BillRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = emphasized ? AppTheme.deepEmerald : AppTheme.ink;
+    final color = emphasized
+        ? Theme.of(context).colorScheme.primary
+        : Theme.of(context).colorScheme.onSurface;
     return Row(
       children: [
         Expanded(
           child: Text(
             label,
-            style: TextStyle(color: Colors.blueGrey.shade600, fontSize: 13),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontSize: 13,
+            ),
           ),
         ),
         Text(
@@ -366,10 +382,13 @@ class _PaymentMethodTile extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: AppTheme.emerald.withValues(alpha: 0.1),
+                  color: Theme.of(context).colorScheme.primaryContainer,
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: Icon(method.icon, color: AppTheme.emerald),
+                child: Icon(
+                  method.icon,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -384,7 +403,7 @@ class _PaymentMethodTile extends StatelessWidget {
                     Text(
                       method.description,
                       style: TextStyle(
-                        color: Colors.blueGrey.shade600,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 11,
                       ),
                     ),
@@ -423,7 +442,9 @@ class _QrSimulation extends StatelessWidget {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: Colors.white,
-                border: Border.all(color: const Color(0xFFE2EAE5)),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: CustomPaint(
@@ -434,8 +455,8 @@ class _QrSimulation extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               'QR simulasi — $reference',
-              style: const TextStyle(
-                color: AppTheme.muted,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
               ),
@@ -456,7 +477,7 @@ class _QrPatternPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     const cells = 21;
     final cell = size.width / cells;
-    final paint = Paint()..color = AppTheme.ink;
+    final paint = Paint()..color = const Color(0xFF17191D);
     final random = math.Random(seed);
 
     for (var y = 0; y < cells; y++) {
@@ -514,9 +535,9 @@ class _VirtualAccount extends StatelessWidget {
             const SizedBox(height: 10),
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.account_balance_rounded,
-                  color: AppTheme.emerald,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
                 const SizedBox(width: 9),
                 Expanded(
@@ -529,10 +550,10 @@ class _VirtualAccount extends StatelessWidget {
                     ),
                   ),
                 ),
-                const Text(
+                Text(
                   'DEMO',
                   style: TextStyle(
-                    color: AppTheme.muted,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
                   ),
@@ -542,7 +563,10 @@ class _VirtualAccount extends StatelessWidget {
             const SizedBox(height: 7),
             Text(
               'Tidak melakukan transfer sungguhan.',
-              style: TextStyle(color: Colors.blueGrey.shade600, fontSize: 12),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 12,
+              ),
             ),
           ],
         ),

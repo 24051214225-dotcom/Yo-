@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../config/app_theme.dart';
-
 IconData iconForCategory(String category) {
   switch (category.toLowerCase()) {
     case 'padel':
@@ -13,17 +11,8 @@ IconData iconForCategory(String category) {
   }
 }
 
-Color colorForCategory(String category) {
-  switch (category.toLowerCase()) {
-    case 'padel':
-      return const Color(0xFF3878C9);
-    case 'minisoccer':
-      return const Color(0xFFB36B20);
-    case 'futsal':
-    default:
-      return AppTheme.emerald;
-  }
-}
+Color colorForCategory(BuildContext context, String category) =>
+    Theme.of(context).colorScheme.primary;
 
 class FieldVisual extends StatelessWidget {
   const FieldVisual({
@@ -39,7 +28,7 @@ class FieldVisual extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = colorForCategory(category);
+    final color = colorForCategory(context, category);
     return Container(
       height: height,
       width: double.infinity,

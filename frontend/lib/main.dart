@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'config/app_theme.dart';
+import 'config/theme_provider.dart';
 import 'models/user_model.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
@@ -23,7 +24,9 @@ class AyoSewaApp extends StatefulWidget {
 
 class _AyoSewaAppState extends State<AyoSewaApp> {
   final _authService = AuthService();
+  final _themeProvider = ThemeProvider();
   AuthSession? _session;
+  ThemeMode _themeMode = ThemeMode.light;
   bool _restoring = true;
 
   @override
@@ -34,9 +37,11 @@ class _AyoSewaAppState extends State<AyoSewaApp> {
 
   Future<void> _restoreSession() async {
     final session = await _authService.restoreSession();
+    final themeMode = await _themeProvider.load();
     if (!mounted) return;
     setState(() {
       _session = session;
+      _themeMode = themeMode;
       _restoring = false;
     });
   }
@@ -50,17 +55,31 @@ class _AyoSewaAppState extends State<AyoSewaApp> {
     if (mounted) setState(() => _session = null);
   }
 
+  Future<void> _toggleTheme() async {
+    final nextMode =
+        _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    setState(() => _themeMode = nextMode);
+    await _themeProvider.save(nextMode);
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'AYO Sewa Lapangan',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: _themeMode,
       home: _restoring
           ? const _StartupScreen()
           : _session == null
           ? LoginScreen(onAuthenticated: _onAuthenticated)
-          : MainNavigation(session: _session!, onLogout: _logout),
+          : MainNavigation(
+              session: _session!,
+              onLogout: _logout,
+              themeMode: _themeMode,
+              onToggleTheme: _toggleTheme,
+            ),
     );
   }
 }
@@ -69,11 +88,15 @@ class MainNavigation extends StatefulWidget {
   const MainNavigation({
     required this.session,
     required this.onLogout,
+    required this.themeMode,
+    required this.onToggleTheme,
     super.key,
   });
 
   final AuthSession session;
   final Future<void> Function() onLogout;
+  final ThemeMode themeMode;
+  final VoidCallback onToggleTheme;
 
   @override
   State<MainNavigation> createState() => _MainNavigationState();
@@ -90,9 +113,16 @@ class _MainNavigationState extends State<MainNavigation> {
         key: ValueKey('home-$_refreshKey'),
         onBookingCreated: () => setState(() => _refreshKey++),
         onPaymentCompleted: () => setState(() => _selectedIndex = 1),
+        themeMode: widget.themeMode,
+        onToggleTheme: widget.onToggleTheme,
       ),
       MyBookingsScreen(key: ValueKey('bookings-$_refreshKey')),
-      _ProfileScreen(user: widget.session.user, onLogout: widget.onLogout),
+      _ProfileScreen(
+        user: widget.session.user,
+        onLogout: widget.onLogout,
+        themeMode: widget.themeMode,
+        onToggleTheme: widget.onToggleTheme,
+      ),
     ];
 
     return Scaffold(
@@ -125,10 +155,17 @@ class _MainNavigationState extends State<MainNavigation> {
 }
 
 class _ProfileScreen extends StatelessWidget {
-  const _ProfileScreen({required this.user, required this.onLogout});
+  const _ProfileScreen({
+    required this.user,
+    required this.onLogout,
+    required this.themeMode,
+    required this.onToggleTheme,
+  });
 
   final UserModel user;
   final Future<void> Function() onLogout;
+  final ThemeMode themeMode;
+  final VoidCallback onToggleTheme;
 
   Future<void> _confirmLogout(BuildContext context) async {
     final confirmed = await showDialog<bool>(
@@ -167,6 +204,20 @@ class _ProfileScreen extends StatelessWidget {
           'Profil',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
+        actions: [
+          IconButton(
+            tooltip: themeMode == ThemeMode.dark
+                ? 'Aktifkan tema terang'
+                : 'Aktifkan tema gelap',
+            onPressed: onToggleTheme,
+            icon: Icon(
+              themeMode == ThemeMode.dark
+                  ? Icons.light_mode_rounded
+                  : Icons.dark_mode_rounded,
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
@@ -178,11 +229,13 @@ class _ProfileScreen extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 38,
-                    backgroundColor: AppTheme.emerald.withValues(alpha: 0.12),
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .primaryContainer,
                     child: Text(
                       initials.isEmpty ? 'A' : initials,
-                      style: const TextStyle(
-                        color: AppTheme.deepEmerald,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onPrimaryContainer,
                         fontSize: 24,
                         fontWeight: FontWeight.w900,
                       ),
@@ -197,13 +250,17 @@ class _ProfileScreen extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     user.email,
-                    style: const TextStyle(color: AppTheme.muted),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   if (user.phone.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(
                       user.phone,
-                      style: const TextStyle(color: AppTheme.muted),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ],
@@ -234,8 +291,12 @@ class _ProfileScreen extends StatelessWidget {
             icon: const Icon(Icons.logout_rounded),
             label: const Text('Keluar dari akun'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFFB42318),
-              side: const BorderSide(color: Color(0xFFF0C8C5)),
+              foregroundColor: Theme.of(context).colorScheme.error,
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.error.withValues(
+                  alpha: 0.45,
+                ),
+              ),
               minimumSize: const Size.fromHeight(52),
             ),
           ),
@@ -244,7 +305,10 @@ class _ProfileScreen extends StatelessWidget {
             child: Text(
               'AYO SEWA • Main lebih mudah',
               style: Theme.of(context).textTheme.labelSmall
-                  ?.copyWith(color: AppTheme.muted, letterSpacing: 0.5),
+                  ?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    letterSpacing: 0.5,
+                  ),
             ),
           ),
         ],
@@ -270,13 +334,18 @@ class _ProfileRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       child: Row(
         children: [
-          Icon(icon, color: AppTheme.emerald),
+          Icon(icon, color: Theme.of(context).colorScheme.primary),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: const TextStyle(color: AppTheme.muted)),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
                 const SizedBox(height: 3),
                 Text(
                   value,

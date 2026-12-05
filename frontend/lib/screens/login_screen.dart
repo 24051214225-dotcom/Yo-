@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../config/app_theme.dart';
 import '../models/user_model.dart';
 import '../services/api_exception.dart';
 import '../services/auth_service.dart';
@@ -94,7 +93,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 7),
                   Text(
                     'Masuk dan temukan lapangan favoritmu.',
-                    style: TextStyle(color: Colors.blueGrey.shade600),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: 24),
                   Card(
@@ -152,12 +153,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                 minimumSize: const Size.fromHeight(52),
                               ),
                               child: _loading
-                                  ? const SizedBox(
+                                  ? SizedBox(
                                       width: 21,
                                       height: 21,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: Colors.white,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onPrimary,
                                       ),
                                     )
                                   : const Text('Masuk'),
@@ -169,9 +172,14 @@ class _LoginScreenState extends State<LoginScreen> {
                               label: const Text('Isi akun demo'),
                               style: OutlinedButton.styleFrom(
                                 minimumSize: const Size.fromHeight(48),
-                                foregroundColor: AppTheme.deepEmerald,
-                                side: const BorderSide(
-                                  color: Color(0xFFB8D9CC),
+                                foregroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .primary,
+                                side: BorderSide(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .primary
+                                      .withValues(alpha: 0.55),
                                 ),
                               ),
                             ),
@@ -212,12 +220,12 @@ class _AuthBrand extends StatelessWidget {
           width: 52,
           height: 52,
           decoration: BoxDecoration(
-            color: AppTheme.emerald,
+            color: Theme.of(context).colorScheme.primary,
             borderRadius: BorderRadius.circular(16),
           ),
-          child: const Icon(
+          child: Icon(
             Icons.sports_soccer_rounded,
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onPrimary,
             size: 29,
           ),
         ),
@@ -233,7 +241,10 @@ class _AuthBrand extends StatelessWidget {
             Text(
               'BOOK YOUR GAME',
               style: Theme.of(context).textTheme.labelSmall
-                  ?.copyWith(color: AppTheme.muted, letterSpacing: 1.7),
+                  ?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    letterSpacing: 1.7,
+                  ),
             ),
           ],
         ),

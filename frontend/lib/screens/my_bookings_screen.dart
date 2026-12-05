@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../config/app_theme.dart';
 import '../models/booking_model.dart';
 import '../models/category_model.dart';
 import '../models/payment_method.dart';
@@ -109,7 +108,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
           children: [
             Text(
               'Semua permainanmu, tersimpan rapi.',
-              style: TextStyle(color: Colors.blueGrey.shade600),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 18),
             SingleChildScrollView(
@@ -182,10 +183,12 @@ class _HistoryFilter extends StatelessWidget {
         selected: selected,
         onSelected: (_) => onTap(),
         showCheckmark: false,
-        selectedColor: AppTheme.emerald,
-        backgroundColor: Colors.white,
+        selectedColor: Theme.of(context).colorScheme.primary,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         labelStyle: TextStyle(
-          color: selected ? Colors.white : AppTheme.ink,
+          color: selected
+              ? Theme.of(context).colorScheme.onPrimary
+              : Theme.of(context).colorScheme.onSurface,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -201,10 +204,11 @@ class _BookingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final statusColor = switch (booking.status) {
-      'confirmed' => AppTheme.deepEmerald,
-      'cancelled' => const Color(0xFFB42318),
-      _ => const Color(0xFF9A6700),
+      'confirmed' => colorScheme.primary,
+      'cancelled' => colorScheme.error,
+      _ => colorScheme.secondary,
     };
     final statusLabel = switch (booking.status) {
       'confirmed' => 'Dikonfirmasi',
@@ -268,7 +272,7 @@ class _BookingCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Colors.blueGrey.shade600,
+                      color: colorScheme.onSurfaceVariant,
                       fontSize: 12,
                     ),
                   ),
@@ -278,21 +282,21 @@ class _BookingCard extends StatelessWidget {
                       Icon(
                         Icons.schedule_rounded,
                         size: 14,
-                        color: Colors.blueGrey.shade500,
+                        color: colorScheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         '${formatTime(booking.startTime)} - ${formatTime(booking.endTime)}',
                         style: TextStyle(
-                          color: Colors.blueGrey.shade700,
+                          color: colorScheme.onSurfaceVariant,
                           fontSize: 12,
                         ),
                       ),
                       const Spacer(),
                       Text(
                         formatRupiah(booking.totalPrice),
-                        style: const TextStyle(
-                          color: AppTheme.deepEmerald,
+                        style: TextStyle(
+                          color: colorScheme.primary,
                           fontWeight: FontWeight.w800,
                           fontSize: 12,
                         ),
@@ -319,7 +323,7 @@ class _BookingCard extends StatelessWidget {
                         icon: const Icon(Icons.payments_outlined, size: 17),
                         label: const Text('Bayar Sekarang'),
                         style: TextButton.styleFrom(
-                          foregroundColor: AppTheme.deepEmerald,
+                          foregroundColor: colorScheme.primary,
                           visualDensity: VisualDensity.compact,
                         ),
                       ),
@@ -349,7 +353,9 @@ class _PaymentBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = paid ? AppTheme.deepEmerald : const Color(0xFF9A6700);
+    final color = paid
+        ? Theme.of(context).colorScheme.primary
+        : Theme.of(context).colorScheme.secondary;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
@@ -382,12 +388,16 @@ class _PaymentMethodTag extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(paymentMethod.icon, size: 14, color: AppTheme.muted),
+        Icon(
+          paymentMethod.icon,
+          size: 14,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
         const SizedBox(width: 4),
         Text(
           method,
-          style: const TextStyle(
-            color: AppTheme.muted,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontSize: 10,
             fontWeight: FontWeight.w600,
           ),
@@ -410,12 +420,12 @@ class _EmptyHistory extends StatelessWidget {
             width: 76,
             height: 76,
             decoration: BoxDecoration(
-              color: AppTheme.emerald.withValues(alpha: 0.1),
+              color: Theme.of(context).colorScheme.primaryContainer,
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.event_available_rounded,
-              color: AppTheme.emerald,
+              color: Theme.of(context).colorScheme.primary,
               size: 36,
             ),
           ),
@@ -427,7 +437,9 @@ class _EmptyHistory extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'Yuk, pilih lapangan dan mulai bermain.',
-            style: TextStyle(color: Colors.blueGrey.shade600),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -446,12 +458,19 @@ class _HistoryError extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF1F0),
+        color: Theme.of(context).colorScheme.errorContainer,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
-          Expanded(child: Text(message)),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onErrorContainer,
+              ),
+            ),
+          ),
           TextButton(onPressed: onRetry, child: const Text('Coba lagi')),
         ],
       ),

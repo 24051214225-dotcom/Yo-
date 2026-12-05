@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../config/app_theme.dart';
 import '../models/field_model.dart';
 import '../models/payment_method.dart';
 import '../services/api_exception.dart';
@@ -212,13 +211,18 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
               const SizedBox(height: 8),
               Text(
                 'Metode dapat diubah lagi pada halaman pembayaran.',
-                style: TextStyle(color: Colors.blueGrey.shade600),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 12),
               ...PaymentMethod.all.map(
                 (method) => ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(method.icon, color: AppTheme.emerald),
+                  leading: Icon(
+                    method.icon,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                   title: Text(method.name),
                   subtitle: Text(method.description),
                   trailing: const Icon(Icons.chevron_right_rounded),
@@ -286,7 +290,10 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
               const SizedBox(height: 14),
               Text(
                 widget.field.description!,
-                style: TextStyle(color: Colors.blueGrey.shade700, height: 1.5),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
               ),
             ],
             const SizedBox(height: 24),
@@ -311,11 +318,19 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Icon(Icons.circle, size: 9, color: AppTheme.emerald),
+                Icon(
+                  Icons.circle,
+                  size: 9,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
                 const SizedBox(width: 6),
                 const Text('Tersedia', style: TextStyle(fontSize: 12)),
                 const SizedBox(width: 14),
-                Icon(Icons.circle, size: 9, color: Colors.blueGrey.shade300),
+                Icon(
+                  Icons.circle,
+                  size: 9,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
                 const SizedBox(width: 6),
                 const Text('Sudah dibooking', style: TextStyle(fontSize: 12)),
               ],
@@ -377,9 +392,11 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                     selected: selected,
                     showCheckmark: false,
                     onSelected: (_) => setState(() => _durationHours = hours),
-                    selectedColor: AppTheme.emerald,
+                    selectedColor: Theme.of(context).colorScheme.primary,
                     labelStyle: TextStyle(
-                      color: selected ? Colors.white : AppTheme.ink,
+                      color: selected
+                          ? Theme.of(context).colorScheme.onPrimary
+                          : Theme.of(context).colorScheme.onSurface,
                       fontWeight: FontWeight.w700,
                     ),
                   );
@@ -393,9 +410,13 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
         top: false,
         child: Container(
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(top: BorderSide(color: Color(0xFFE7EEEA))),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            border: Border(
+              top: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
           ),
           child: Row(
             children: [
@@ -404,15 +425,18 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Total harga',
-                      style: TextStyle(color: AppTheme.muted, fontSize: 12),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
                     ),
                     const SizedBox(height: 3),
                     Text(
                       formatRupiah(totalPrice),
-                      style: const TextStyle(
-                        color: AppTheme.deepEmerald,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
                       ),
@@ -427,12 +451,12 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                     : _confirmBooking,
                 style: FilledButton.styleFrom(minimumSize: const Size(165, 50)),
                 child: _booking
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
                       )
                     : const Text('Konfirmasi booking'),
@@ -456,14 +480,20 @@ class _InfoPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: const Color(0xFFE2EAE5)),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outlineVariant,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 15, color: AppTheme.emerald),
+          Icon(
+            icon,
+            size: 15,
+            color: Theme.of(context).colorScheme.primary,
+          ),
           const SizedBox(width: 6),
           Text(label, style: const TextStyle(fontSize: 12)),
         ],
@@ -486,16 +516,17 @@ class _SlotTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final booked = !slot.available;
+    final colorScheme = Theme.of(context).colorScheme;
     final background = selected
-        ? AppTheme.emerald
+        ? colorScheme.primary
         : booked
-        ? const Color(0xFFE9EEEB)
-        : Colors.white;
+        ? colorScheme.surfaceContainerHighest
+        : colorScheme.surface;
     final foreground = selected
-        ? Colors.white
+        ? colorScheme.onPrimary
         : booked
-        ? Colors.blueGrey.shade400
-        : AppTheme.ink;
+        ? colorScheme.onSurfaceVariant
+        : colorScheme.onSurface;
     return Material(
       color: background,
       borderRadius: BorderRadius.circular(13),
@@ -507,10 +538,10 @@ class _SlotTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(13),
             border: Border.all(
               color: selected
-                  ? AppTheme.emerald
+                  ? colorScheme.primary
                   : booked
-                  ? const Color(0xFFE9EEEB)
-                  : const Color(0xFFDCE9E1),
+                  ? colorScheme.surfaceContainerHighest
+                  : colorScheme.outlineVariant,
             ),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 8),
@@ -549,12 +580,19 @@ class _AvailabilityError extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF1F0),
+        color: Theme.of(context).colorScheme.errorContainer,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
-          Expanded(child: Text(message)),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onErrorContainer,
+              ),
+            ),
+          ),
           TextButton(onPressed: onRetry, child: const Text('Coba lagi')),
         ],
       ),
