@@ -27,6 +27,13 @@ VALUES
   (5, 3, 'Minisoccer Field A', 'Lapangan minisoccer rumput sintetis.', NULL, 300000, '08:00:00', '23:00:00'),
   (6, 3, 'Minisoccer Field B', 'Lapangan minisoccer outdoor.', NULL, 350000, '08:00:00', '23:00:00');
 
+INSERT INTO promos (
+  code, description, discount_type, discount_value, min_transaction, is_active
+)
+VALUES
+  ('MAINBARENG10', 'Diskon 10% untuk transaksi minimal Rp100.000.', 'percent', 10, 100000, 1),
+  ('FUTSALHEMAT', 'Potongan Rp15.000 untuk transaksi minimal Rp80.000.', 'fixed', 15000, 80000, 1);
+
 INSERT INTO bookings (
   id, user_id, field_id, booking_date, start_time, end_time, total_price,
   payment_method, payment_status, status

@@ -74,19 +74,49 @@ class AppTheme {
           ? const Color(0xFFFFDAD6)
           : const Color(0xFF7E1B16),
     );
-    final baseTextTheme = isDark
-        ? ThemeData.dark().textTheme
-        : ThemeData.light().textTheme;
+    final baseTextTheme = (isDark
+            ? ThemeData.dark().textTheme
+            : ThemeData.light().textTheme)
+        .apply(
+          fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
+          bodyColor: onSurface,
+          displayColor: onSurface,
+        );
 
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: page,
-      textTheme: baseTextTheme.apply(
-        fontFamily: GoogleFonts.inter().fontFamily,
-        bodyColor: onSurface,
-        displayColor: onSurface,
+      textTheme: baseTextTheme.copyWith(
+        displayLarge: baseTextTheme.displayLarge?.copyWith(
+          fontWeight: FontWeight.w800,
+          letterSpacing: -1.2,
+        ),
+        displayMedium: baseTextTheme.displayMedium?.copyWith(
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.9,
+        ),
+        displaySmall: baseTextTheme.displaySmall?.copyWith(
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.7,
+        ),
+        headlineLarge: baseTextTheme.headlineLarge?.copyWith(
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.7,
+        ),
+        headlineMedium: baseTextTheme.headlineMedium?.copyWith(
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.5,
+        ),
+        headlineSmall: baseTextTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.45,
+        ),
+        titleLarge: baseTextTheme.titleLarge?.copyWith(
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.3,
+        ),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: page,

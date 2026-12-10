@@ -1,6 +1,6 @@
 # Database
 
-Database proyek ini menggunakan MySQL relasional dan engine InnoDB. Skema membuat database `ayo_booking` beserta tabel `users`, `categories`, `fields`, dan `bookings`. Constraint `CHECK` diterapkan mulai MySQL 8.0.16.
+Database proyek ini menggunakan MySQL relasional dan engine InnoDB. Skema membuat database `ayo_booking` beserta tabel `users`, `categories`, `fields`, `promos`, dan `bookings`. Constraint `CHECK` diterapkan mulai MySQL 8.0.16.
 
 ## Import
 
@@ -13,7 +13,7 @@ mysql -u root -p < database/seed.sql
 
 Masukkan password MySQL saat diminta. Di phpMyAdmin, pilih **Import**, unggah dan jalankan `schema.sql` terlebih dahulu, lalu ulangi dengan `seed.sql`.
 
-Untuk database `ayo_booking` yang sudah dibuat sebelum kolom pembayaran dan gambar ditambahkan, jalankan migrasi satu kali secara berurutan: `migrations/001_add_booking_payment_columns.sql`, lalu `migrations/002_add_field_image_url.sql`. Migrasi kedua juga memperbarui dua lapangan Futsal demo yang sudah ada.
+Untuk database `ayo_booking` lama yang belum mendapat fitur promo/check-in, jalankan migrasi satu kali secara berurutan: `migrations/001_add_booking_payment_columns.sql`, `migrations/002_add_field_image_url.sql`, `migrations/003_add_promos_admin_and_prime_time.sql`, lalu `migrations/004_remove_admin_role.sql`. Migrasi keempat menghapus akun demo admin dan kolom role yang dibuat migrasi ketiga. Jika migrasi ketiga tidak pernah dijalankan, jangan jalankan migrasi keempat.
 
 Seed membuat akun demo berikut. Gunakan hanya untuk pengujian lokal dan jangan gunakan kredensial ini di lingkungan publik.
 
@@ -37,6 +37,18 @@ erDiagram
         VARCHAR password
         VARCHAR phone
         TIMESTAMP created_at
+    }
+
+    PROMOS ||--o{ BOOKINGS : digunakan
+
+    PROMOS {
+        INT id PK
+        VARCHAR code UK
+        TEXT description
+        ENUM discount_type
+        INT discount_value
+        INT min_transaction
+        BOOLEAN is_active
     }
 
     CATEGORIES {
@@ -67,9 +79,12 @@ erDiagram
         INT total_price
         VARCHAR payment_method
         ENUM payment_status
+        VARCHAR promo_code FK
+        INT discount_amount
+        DATETIME checked_in_at
         ENUM status
         TIMESTAMP created_at
     }
 ```
 
-Foreign key menjaga relasi pengguna, kategori, lapangan, dan pemesanan. `fields.image_url` menyimpan URL gambar lapangan dan boleh `NULL`; aplikasi menampilkan fallback gradasi jika URL kosong atau gagal dimuat. `payment_method` menyimpan metode simulasi (QRIS, Transfer Bank VA, atau Bayar di Tempat), sedangkan `payment_status` mencatat `unpaid` atau `paid`. Indeks jadwal membantu pencarian bentrok; API tetap perlu memeriksa rentang waktu yang tumpang tindih secara transaksional saat menerima booking.
+Foreign key menjaga relasi pengguna, kategori, lapangan, promo, dan pemesanan. `bookings.promo_code` mereferensikan `promos.code`; promo yang sudah dipakai sebaiknya dinonaktifkan alih-alih dihapus agar riwayat tetap utuh. `fields.image_url` menyimpan URL gambar lapangan dan boleh `NULL`; aplikasi menampilkan fallback gradasi jika URL kosong atau gagal dimuat. `payment_method` menyimpan metode simulasi, sedangkan `payment_status` mencatat `unpaid` atau `paid`. `status` booking juga mendukung `completed`, dengan waktu check-in pada `checked_in_at`. Indeks jadwal membantu pencarian bentrok; API memeriksa rentang waktu secara transaksional.

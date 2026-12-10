@@ -104,7 +104,7 @@ const getAvailability = asyncHandler(async (req, res) => {
      FROM bookings
      WHERE field_id = ?
        AND booking_date = ?
-       AND status IN ('pending', 'confirmed')`,
+       AND status IN ('pending', 'confirmed', 'completed')`,
     [fieldId, date]
   );
 

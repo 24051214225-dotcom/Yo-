@@ -13,6 +13,7 @@ class BookingModel {
     required this.paymentMethod,
     required this.paymentStatus,
     this.createdAt,
+    this.checkedInAt,
   });
 
   final int id;
@@ -28,6 +29,7 @@ class BookingModel {
   final String paymentMethod;
   final String paymentStatus;
   final String? createdAt;
+  final String? checkedInAt;
 
   factory BookingModel.fromJson(Map<String, dynamic> json) {
     return BookingModel(
@@ -44,6 +46,7 @@ class BookingModel {
       paymentMethod: json['payment_method'] as String? ?? 'QRIS',
       paymentStatus: json['payment_status'] as String? ?? 'unpaid',
       createdAt: json['created_at'] as String?,
+      checkedInAt: json['checked_in_at'] as String?,
     );
   }
 }

@@ -10,17 +10,20 @@ class BookingService {
     required String startTime,
     required String endTime,
     required String paymentMethod,
+    String? promoCode,
   }) async {
+    final body = <String, dynamic>{
+      'field_id': fieldId,
+      'booking_date': bookingDate,
+      'start_time': startTime,
+      'end_time': endTime,
+      'payment_method': paymentMethod,
+    };
+    if (promoCode != null) body['promo_code'] = promoCode;
     final response = await _client.post(
       'bookings',
       authenticated: true,
-      body: {
-        'field_id': fieldId,
-        'booking_date': bookingDate,
-        'start_time': startTime,
-        'end_time': endTime,
-        'payment_method': paymentMethod,
-      },
+      body: body,
     );
     return _parseBooking(response);
   }
@@ -33,6 +36,15 @@ class BookingService {
       'bookings/$bookingId/pay',
       authenticated: true,
       body: {'payment_method': paymentMethod},
+    );
+    return _parseBooking(response);
+  }
+
+  Future<BookingModel> checkIn(int bookingId) async {
+    final response = await _client.post(
+      'bookings/$bookingId/checkin',
+      authenticated: true,
+      body: const {},
     );
     return _parseBooking(response);
   }

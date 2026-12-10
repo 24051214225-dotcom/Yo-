@@ -5,6 +5,7 @@ const asyncHandler = require('./utils/asyncHandler');
 const authRoutes = require('./routes/authRoutes');
 const fieldRoutes = require('./routes/fieldRoutes');
 const bookingRoutes = require('./routes/bookingRoutes');
+const promoRoutes = require('./routes/promoRoutes');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
 
 const app = express();
@@ -32,6 +33,7 @@ app.get('/health', asyncHandler(async (req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api', fieldRoutes);
+app.use('/api/promos', promoRoutes);
 app.use('/api/bookings', bookingRoutes);
 
 app.use(notFound);

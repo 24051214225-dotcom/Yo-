@@ -2,7 +2,9 @@
 
 Aplikasi Flutter untuk mendaftar/masuk, mencari lapangan futsal, padel, dan minisoccer, melihat foto lapangan melalui `image_url` (dengan fallback gradasi), memeriksa ketersediaan per jam, membuat booking, serta memfilter riwayat booking.
 
-Alur pembayaran dibuat khusus simulasi: setelah booking pengguna memilih QRIS, Transfer Bank VA, atau Bayar di Tempat. Kode QR dan nomor VA yang ditampilkan tidak menerima pembayaran sungguhan; tombol konfirmasi memanggil API untuk memperbarui status menjadi lunas.
+Pemesanan menghitung tarif prime time (+20% untuk jam mulai 18:00–22:00) dan dapat menerapkan kode promo yang divalidasi oleh API. Alur pembayaran dibuat khusus simulasi: setelah booking pengguna memilih QRIS, Transfer Bank VA, atau Bayar di Tempat. Kode QR/VA simulasi tidak menerima pembayaran sungguhan; tombol konfirmasi memanggil API untuk memperbarui status menjadi lunas. Booking lunas menampilkan E-Tiket QR dengan kode booking, venue, jadwal, dan status tiket.
+
+Di dialog E-Tiket, booking yang sudah lunas dapat menjalankan simulasi check-in venue. API hanya mengizinkan pemilik booking yang sudah lunas untuk mengubah status tiket menjadi selesai.
 
 ## Menjalankan lokal
 

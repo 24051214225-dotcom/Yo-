@@ -6,6 +6,11 @@ const {
   parsePositiveInteger,
   parseWholeHourTime
 } = require('../utils/validation');
+const {
+  calculateDiscount,
+  normalizePromoCode
+} = require('../utils/promo');
+const { calculateBookingPrice } = require('../utils/bookingPricing');
 
 const PAYMENT_METHODS = [
   'QRIS',
@@ -24,6 +29,9 @@ const createBooking = asyncHandler(async (req, res) => {
   const paymentMethod = body.payment_method === undefined
     ? 'QRIS'
     : body.payment_method;
+  const promoCode = body.promo_code === undefined
+    ? null
+    : normalizePromoCode(body.promo_code);
 
   if (fieldId === null || !isValidDate(date) || !start || !end || end.minutes <= start.minutes) {
     throw new HttpError(
@@ -33,6 +41,9 @@ const createBooking = asyncHandler(async (req, res) => {
   }
   if (!PAYMENT_METHODS.includes(paymentMethod)) {
     throw new HttpError(400, 'payment_method harus QRIS, Transfer Bank VA, atau Bayar di Tempat.');
+  }
+  if (body.promo_code !== undefined && promoCode === null) {
+    throw new HttpError(400, 'promo_code tidak valid.');
   }
 
   const connection = await pool.getConnection();
@@ -56,7 +67,30 @@ const createBooking = asyncHandler(async (req, res) => {
     }
 
     const durationHours = (end.minutes - start.minutes) / 60;
-    const totalPrice = Number(field.price_per_hour) * durationHours;
+    const { basePrice, primeTimeFee, priceBeforeDiscount } =
+      calculateBookingPrice(field.price_per_hour, durationHours, start.hour);
+    if (!Number.isSafeInteger(priceBeforeDiscount)) {
+      throw new HttpError(400, 'Total harga booking berada di luar batas yang didukung.');
+    }
+
+    let discountAmount = 0;
+    if (promoCode !== null) {
+      const [promoRows] = await connection.execute(
+        `SELECT code, description, discount_type, discount_value, min_transaction
+         FROM promos
+         WHERE code = ? AND is_active = 1
+         LIMIT 1
+         FOR UPDATE`,
+        [promoCode]
+      );
+      const promo = promoRows[0];
+      if (!promo) {
+        throw new HttpError(400, 'Kode promo tidak ditemukan atau sudah tidak aktif.');
+      }
+      discountAmount = calculateDiscount(promo, priceBeforeDiscount);
+    }
+
+    const totalPrice = priceBeforeDiscount - discountAmount;
     if (!Number.isSafeInteger(totalPrice) || totalPrice > 4294967295) {
       throw new HttpError(400, 'Total harga booking berada di luar batas yang didukung.');
     }
@@ -66,7 +100,7 @@ const createBooking = asyncHandler(async (req, res) => {
        FROM bookings
        WHERE field_id = ?
          AND booking_date = ?
-         AND status IN ('pending', 'confirmed')
+         AND status IN ('pending', 'confirmed', 'completed')
          AND start_time < ?
          AND end_time > ?
        LIMIT 1
@@ -79,13 +113,25 @@ const createBooking = asyncHandler(async (req, res) => {
 
     const [result] = await connection.execute(
       `INSERT INTO bookings
-         (user_id, field_id, booking_date, start_time, end_time, total_price, payment_method)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [req.user.id, fieldId, date, start.value, end.value, totalPrice, paymentMethod]
+         (user_id, field_id, booking_date, start_time, end_time, total_price,
+          payment_method, promo_code, discount_amount)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        req.user.id,
+        fieldId,
+        date,
+        start.value,
+        end.value,
+        totalPrice,
+        paymentMethod,
+        promoCode,
+        discountAmount
+      ]
     );
     const [bookingRows] = await connection.execute(
       `SELECT b.id, b.user_id, b.field_id, b.booking_date, b.start_time, b.end_time,
-              b.total_price, b.payment_method, b.payment_status, b.status,
+              b.total_price, b.payment_method, b.payment_status, b.promo_code,
+              b.discount_amount, b.status, b.checked_in_at,
               b.created_at, f.name AS field_name,
               c.id AS category_id, c.name AS category_name
        FROM bookings b
@@ -100,6 +146,9 @@ const createBooking = asyncHandler(async (req, res) => {
     return res.status(201).json({
       booking_id: booking.id,
       total_price: booking.total_price,
+      base_price: basePrice,
+      prime_time_fee: primeTimeFee,
+      discount_amount: discountAmount,
       booking
     });
   } catch (error) {
@@ -159,7 +208,8 @@ const confirmPayment = asyncHandler(async (req, res) => {
       `SELECT b.id, b.user_id, b.field_id, f.name AS field_name,
               c.id AS category_id, c.name AS category_name, b.booking_date,
               b.start_time, b.end_time, b.total_price, b.payment_method,
-              b.payment_status, b.status, b.created_at
+              b.payment_status, b.promo_code, b.discount_amount,
+              b.status, b.checked_in_at, b.created_at
        FROM bookings b
        JOIN fields f ON f.id = b.field_id
        JOIN categories c ON c.id = f.category_id
@@ -186,6 +236,71 @@ const confirmPayment = asyncHandler(async (req, res) => {
   }
 });
 
+const checkInBooking = asyncHandler(async (req, res) => {
+  const bookingId = parsePositiveInteger(req.params.id);
+  if (bookingId === null) {
+    throw new HttpError(400, 'ID booking tidak valid.');
+  }
+
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [rows] = await connection.execute(
+      `SELECT b.id, b.user_id, b.field_id, b.booking_date, b.start_time,
+              b.end_time, b.total_price, b.payment_method, b.payment_status,
+              b.promo_code, b.discount_amount, b.status, b.checked_in_at,
+              b.created_at, f.name AS field_name, c.id AS category_id,
+              c.name AS category_name
+       FROM bookings b
+       JOIN fields f ON f.id = b.field_id
+       JOIN categories c ON c.id = f.category_id
+       WHERE b.id = ? AND b.user_id = ?
+       FOR UPDATE`,
+      [bookingId, req.user.id]
+    );
+    const booking = rows[0];
+    if (!booking) {
+      throw new HttpError(404, 'Booking tidak ditemukan.');
+    }
+    if (booking.payment_status !== 'paid') {
+      throw new HttpError(409, 'Booking harus sudah dibayar sebelum check-in.');
+    }
+    if (booking.status !== 'confirmed') {
+      throw new HttpError(409, 'Booking ini tidak dapat check-in lagi.');
+    }
+
+    await connection.execute(
+      `UPDATE bookings
+       SET status = 'completed', checked_in_at = NOW()
+       WHERE id = ? AND user_id = ?`,
+      [bookingId, req.user.id]
+    );
+    const [updatedRows] = await connection.execute(
+      `SELECT b.id, b.user_id, b.field_id, f.name AS field_name,
+              c.id AS category_id, c.name AS category_name, b.booking_date,
+              b.start_time, b.end_time, b.total_price, b.payment_method,
+              b.payment_status, b.promo_code, b.discount_amount,
+              b.status, b.checked_in_at, b.created_at
+       FROM bookings b
+       JOIN fields f ON f.id = b.field_id
+       JOIN categories c ON c.id = f.category_id
+       WHERE b.id = ? AND b.user_id = ?`,
+      [bookingId, req.user.id]
+    );
+    await connection.commit();
+    return res.json({ booking: updatedRows[0] });
+  } catch (error) {
+    try {
+      await connection.rollback();
+    } catch (rollbackError) {
+      console.error('Booking check-in transaction rollback failed:', rollbackError);
+    }
+    throw error;
+  } finally {
+    connection.release();
+  }
+});
+
 const getMyBookings = asyncHandler(async (req, res) => {
   const conditions = ['b.user_id = ?'];
   const values = [req.user.id];
@@ -203,7 +318,8 @@ const getMyBookings = asyncHandler(async (req, res) => {
     `SELECT b.id, b.user_id, b.field_id, f.name AS field_name,
             c.id AS category_id, c.name AS category_name, b.booking_date,
             b.start_time, b.end_time, b.total_price, b.payment_method,
-            b.payment_status, b.status, b.created_at
+            b.payment_status, b.promo_code, b.discount_amount,
+            b.status, b.checked_in_at, b.created_at
      FROM bookings b
      JOIN fields f ON f.id = b.field_id
      JOIN categories c ON c.id = f.category_id
@@ -215,4 +331,9 @@ const getMyBookings = asyncHandler(async (req, res) => {
   return res.json({ bookings });
 });
 
-module.exports = { confirmPayment, createBooking, getMyBookings };
+module.exports = {
+  checkInBooking,
+  confirmPayment,
+  createBooking,
+  getMyBookings
+};

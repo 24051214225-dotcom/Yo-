@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../models/booking_model.dart';
 import '../models/category_model.dart';
@@ -41,7 +42,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     try {
       final categories = await _fieldService.getCategories();
       final bookings = await _bookingService.getMyBookings();
-      if (!mounted) return;
+      if (!mounted || !context.mounted) return;
       setState(() {
         _categories = categories;
         _bookings = bookings;
@@ -81,6 +82,238 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     if (paid == true && mounted) {
       _loadBookings();
     }
+  }
+
+  Future<void> _showETicket(BookingModel booking) {
+    final bookingCode = 'AYO-${booking.id.toString().padLeft(6, '0')}';
+    final colorScheme = Theme.of(context).colorScheme;
+    var ticket = booking;
+    var isCheckingIn = false;
+    return showDialog<void>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final isCompleted = ticket.status == 'completed';
+          final isCancelled = ticket.status == 'cancelled';
+          return AlertDialog(
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 24,
+            ),
+            contentPadding: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            content: SizedBox(
+              width: 380,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [Color(0xFFB71C1C), Color(0xFFE53935)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.confirmation_number_rounded,
+                          color: Colors.white,
+                          size: 30,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'E-TIKET AYO SEWA',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                              Text(
+                                bookingCode,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
+                    child: Column(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: colorScheme.outlineVariant,
+                            ),
+                          ),
+                          child: QrImageView(
+                            data: bookingCode,
+                            version: QrVersions.auto,
+                            size: 190,
+                            backgroundColor: Colors.white,
+                            eyeStyle: const QrEyeStyle(
+                              eyeShape: QrEyeShape.square,
+                              color: Color(0xFFC62828),
+                            ),
+                            dataModuleStyle: const QrDataModuleStyle(
+                              dataModuleShape: QrDataModuleShape.square,
+                              color: Color(0xFF17191D),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 17),
+                        Text(
+                          ticket.fieldName,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w900),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          ticket.categoryName,
+                          style: TextStyle(color: colorScheme.onSurfaceVariant),
+                        ),
+                        const SizedBox(height: 15),
+                        _TicketDetailRow(
+                          label: 'Tanggal',
+                          value: _formatTicketDate(ticket.bookingDate),
+                        ),
+                        const SizedBox(height: 7),
+                        _TicketDetailRow(
+                          label: 'Waktu',
+                          value:
+                              '${formatTime(ticket.startTime)} - ${formatTime(ticket.endTime)}',
+                        ),
+                        const SizedBox(height: 14),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isCompleted || isCancelled
+                                ? colorScheme.surfaceContainerHighest
+                                : colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            isCompleted
+                                ? 'SELESAI / SUDAH CHECK-IN'
+                                : isCancelled
+                                ? 'STATUS TIKET: DIBATALKAN'
+                                : 'STATUS TIKET: LUNAS',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: isCompleted || isCancelled
+                                  ? colorScheme.onSurfaceVariant
+                                  : colorScheme.onPrimaryContainer,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                        if (ticket.checkedInAt != null) ...[
+                          const SizedBox(height: 9),
+                          Text(
+                            'Waktu check-in: ${ticket.checkedInAt}',
+                            style: TextStyle(
+                              color: colorScheme.onSurfaceVariant,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              if (ticket.paymentStatus == 'paid' &&
+                  ticket.status == 'confirmed')
+                FilledButton.icon(
+                  onPressed: isCheckingIn
+                      ? null
+                      : () async {
+                          setDialogState(() => isCheckingIn = true);
+                          try {
+                            final updated = await _bookingService.checkIn(
+                              ticket.id,
+                            );
+                            if (!mounted) return;
+                            final index = _bookings.indexWhere(
+                              (item) => item.id == updated.id,
+                            );
+                            if (index >= 0) {
+                              setState(() => _bookings[index] = updated);
+                            }
+                            setDialogState(() => ticket = updated);
+                          } on ApiException catch (error) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(error.message),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            }
+                          } on FormatException catch (error) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(error.message),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            }
+                          } finally {
+                            if (context.mounted) {
+                              setDialogState(() => isCheckingIn = false);
+                            }
+                          }
+                        },
+                  icon: isCheckingIn
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.how_to_reg_rounded),
+                  label: const Text('Simulasikan Check-In di Venue'),
+                ),
+              TextButton(
+                onPressed: isCheckingIn ? null : () => Navigator.pop(context),
+                child: const Text('Tutup'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  String _formatTicketDate(String value) {
+    final date = DateTime.tryParse(value);
+    return date == null
+        ? value
+        : DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(date);
   }
 
   @override
@@ -148,6 +381,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                 (booking) => _BookingCard(
                   booking: booking,
                   onPay: () => _payBooking(booking),
+                  onShowTicket: () => _showETicket(booking),
                 ),
               ),
           ],
@@ -160,6 +394,30 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     if (_selectedCategoryId == categoryId) return;
     setState(() => _selectedCategoryId = categoryId);
     _loadBookings();
+  }
+}
+
+class _TicketDetailRow extends StatelessWidget {
+  const _TicketDetailRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.w800)),
+      ],
+    );
   }
 }
 
@@ -197,22 +455,34 @@ class _HistoryFilter extends StatelessWidget {
 }
 
 class _BookingCard extends StatelessWidget {
-  const _BookingCard({required this.booking, required this.onPay});
+  const _BookingCard({
+    required this.booking,
+    required this.onPay,
+    required this.onShowTicket,
+  });
 
   final BookingModel booking;
   final VoidCallback onPay;
+  final VoidCallback onShowTicket;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final canShowTicket =
+        booking.status != 'cancelled' &&
+        (booking.paymentStatus == 'paid' || booking.status == 'completed');
+    final canPay =
+        booking.paymentStatus != 'paid' && booking.status != 'cancelled';
     final statusColor = switch (booking.status) {
       'confirmed' => colorScheme.primary,
       'cancelled' => colorScheme.error,
+      'completed' => colorScheme.onSurfaceVariant,
       _ => colorScheme.secondary,
     };
     final statusLabel = switch (booking.status) {
       'confirmed' => 'Dikonfirmasi',
       'cancelled' => 'Dibatalkan',
+      'completed' => 'Selesai',
       _ => 'Menunggu',
     };
 
@@ -313,19 +583,41 @@ class _BookingCard extends StatelessWidget {
                       _PaymentMethodTag(method: booking.paymentMethod),
                     ],
                   ),
-                  if (booking.paymentStatus != 'paid' &&
-                      booking.status != 'cancelled') ...[
+                  if (canShowTicket || canPay) ...[
                     const SizedBox(height: 5),
                     Align(
                       alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        onPressed: onPay,
-                        icon: const Icon(Icons.payments_outlined, size: 17),
-                        label: const Text('Bayar Sekarang'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: colorScheme.primary,
-                          visualDensity: VisualDensity.compact,
-                        ),
+                      child: Wrap(
+                        alignment: WrapAlignment.end,
+                        spacing: 2,
+                        children: [
+                          if (canShowTicket)
+                            TextButton.icon(
+                              onPressed: onShowTicket,
+                              icon: const Icon(
+                                Icons.qr_code_2_rounded,
+                                size: 17,
+                              ),
+                              label: const Text('Lihat E-Tiket QR'),
+                              style: TextButton.styleFrom(
+                                foregroundColor: colorScheme.primary,
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ),
+                          if (canPay)
+                            TextButton.icon(
+                              onPressed: onPay,
+                              icon: const Icon(
+                                Icons.payments_outlined,
+                                size: 17,
+                              ),
+                              label: const Text('Bayar Sekarang'),
+                              style: TextButton.styleFrom(
+                                foregroundColor: colorScheme.primary,
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
                   ],

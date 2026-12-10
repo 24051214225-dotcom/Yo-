@@ -45,6 +45,23 @@ CREATE TABLE IF NOT EXISTS fields (
     CHECK (open_hour < close_hour)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS promos (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  code VARCHAR(30) NOT NULL,
+  description TEXT,
+  discount_type ENUM('percent', 'fixed') NOT NULL,
+  discount_value INT UNSIGNED NOT NULL,
+  min_transaction INT UNSIGNED NOT NULL DEFAULT 0,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_promos_code (code),
+  CONSTRAINT chk_promos_discount_value
+    CHECK (
+      discount_value > 0
+      AND (discount_type <> 'percent' OR discount_value <= 100)
+    )
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS bookings (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id INT UNSIGNED NOT NULL,
@@ -55,10 +72,14 @@ CREATE TABLE IF NOT EXISTS bookings (
   total_price INT UNSIGNED NOT NULL,
   payment_method VARCHAR(50) NOT NULL DEFAULT 'QRIS',
   payment_status ENUM('unpaid', 'paid') NOT NULL DEFAULT 'unpaid',
-  status ENUM('pending', 'confirmed', 'cancelled') NOT NULL DEFAULT 'confirmed',
+  promo_code VARCHAR(30) DEFAULT NULL,
+  discount_amount INT UNSIGNED NOT NULL DEFAULT 0,
+  checked_in_at DATETIME DEFAULT NULL,
+  status ENUM('pending', 'confirmed', 'cancelled', 'completed') NOT NULL DEFAULT 'confirmed',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_bookings_user_date (user_id, booking_date),
+  KEY idx_bookings_payment_summary (payment_status, status),
   KEY idx_bookings_field_schedule (field_id, booking_date, start_time, end_time, status),
   CONSTRAINT fk_bookings_user
     FOREIGN KEY (user_id) REFERENCES users (id)
@@ -66,6 +87,10 @@ CREATE TABLE IF NOT EXISTS bookings (
     ON DELETE RESTRICT,
   CONSTRAINT fk_bookings_field
     FOREIGN KEY (field_id) REFERENCES fields (id)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+  CONSTRAINT fk_bookings_promo
+    FOREIGN KEY (promo_code) REFERENCES promos (code)
     ON UPDATE CASCADE
     ON DELETE RESTRICT,
   CONSTRAINT chk_bookings_time_range

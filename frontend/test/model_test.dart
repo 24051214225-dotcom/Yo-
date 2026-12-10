@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:ayo_sewa_lapangan/models/user_model.dart';
 import 'package:ayo_sewa_lapangan/models/booking_model.dart';
 import 'package:ayo_sewa_lapangan/models/field_model.dart';
+import 'package:ayo_sewa_lapangan/services/promo_service.dart';
 
 void main() {
   test('field model reads numeric values returned by the API', () {
@@ -44,5 +46,29 @@ void main() {
     expect(booking.totalPrice, 400000);
     expect(booking.paymentMethod, 'Transfer Bank VA');
     expect(booking.paymentStatus, 'unpaid');
+  });
+
+  test('user model reads user profile without a role field', () {
+    final user = UserModel.fromJson({
+      'id': 1,
+      'name': 'Pengguna Demo',
+      'email': 'test@ayo-booking.local',
+      'phone': '081234567890',
+    });
+
+    expect(user.email, 'test@ayo-booking.local');
+    expect(user.toJson().containsKey('role'), isFalse);
+  });
+
+  test('promo validation response maps API data', () {
+    final promo = PromoValidation.fromJson({
+      'valid': true,
+      'promo_code': 'MAINBARENG10',
+      'discount_amount': 12000,
+      'payable_amount': 120000,
+    });
+
+    expect(promo.discountAmount, 12000);
+    expect(promo.payableAmount, 120000);
   });
 }

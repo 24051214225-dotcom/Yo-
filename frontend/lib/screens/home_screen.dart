@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -8,6 +9,7 @@ import '../models/field_model.dart';
 import '../services/api_exception.dart';
 import '../services/field_service.dart';
 import '../utils/formatters.dart';
+import '../widgets/faq_accordion.dart';
 import '../widgets/field_visual.dart';
 import 'field_detail_screen.dart';
 
@@ -285,6 +287,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       );
                     },
                   ),
+                const SizedBox(height: 32),
+                const FaqAccordion(),
+                const SizedBox(height: 24),
               ],
             );
           },
@@ -300,95 +305,355 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _WelcomeBanner extends StatelessWidget {
+class _WelcomeBanner extends StatefulWidget {
   const _WelcomeBanner({required this.onBrowse});
 
   final VoidCallback onBrowse;
 
   @override
+  State<_WelcomeBanner> createState() => _WelcomeBannerState();
+}
+
+class _WelcomeBannerState extends State<_WelcomeBanner>
+    with TickerProviderStateMixin {
+  late final AnimationController _motionController;
+  late final AnimationController _entranceController;
+  late final Animation<double> _fadeIn;
+  late final Animation<Offset> _slideUp;
+  bool _buttonHovered = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _motionController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 12),
+    )..repeat();
+    _entranceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 750),
+    );
+    final entranceCurve = CurvedAnimation(
+      parent: _entranceController,
+      curve: Curves.easeOutCubic,
+    );
+    _fadeIn = entranceCurve;
+    _slideUp = Tween<Offset>(
+      begin: const Offset(0, 0.12),
+      end: Offset.zero,
+    ).animate(entranceCurve);
+    _entranceController.forward();
+  }
+
+  @override
+  void dispose() {
+    _motionController.dispose();
+    _entranceController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(23),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: AppTheme.heroGradient(context),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -24,
-            top: -40,
-            child: Icon(
-              Icons.sports_soccer_rounded,
-              size: 170,
-              color: Colors.white.withValues(alpha: 0.11),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 430;
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Container(
+            decoration: BoxDecoration(gradient: AppTheme.heroGradient(context)),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: _motionController,
+                      builder: (context, _) => CustomPaint(
+                        painter: _HeroBackgroundPainter(
+                          progress: _motionController.value,
+                          isDark: isDark,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: compact ? -21 : 0,
+                  top: compact ? -4 : 4,
+                  child: _AnimatedSportBall(
+                    controller: _motionController,
+                    size: compact ? 144 : 176,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(23),
+                  child: FadeTransition(
+                    opacity: _fadeIn,
+                    child: SlideTransition(
+                      position: _slideUp,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth:
+                              constraints.maxWidth * (compact ? 0.64 : 0.68),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(30),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.17),
+                                ),
+                              ),
+                              child: Text(
+                                'WAKTUNYA MAIN',
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onPrimary,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.4,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              'Main bareng,\nbooking gampang.',
+                              style: Theme.of(context).textTheme.headlineSmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onPrimary,
+                                    fontSize: compact ? 22 : null,
+                                    fontWeight: FontWeight.w900,
+                                    height: 1.12,
+                                    letterSpacing: -0.8,
+                                  ),
+                            ),
+                            const SizedBox(height: 9),
+                            Text(
+                              'Futsal, padel, dan minisoccer ada di sini.',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.onPrimary
+                                    .withValues(alpha: 0.82),
+                                fontSize: 13,
+                                height: 1.45,
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            MouseRegion(
+                              cursor: SystemMouseCursors.click,
+                              onEnter: (_) =>
+                                  setState(() => _buttonHovered = true),
+                              onExit: (_) =>
+                                  setState(() => _buttonHovered = false),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 180),
+                                curve: Curves.easeOut,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(30),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: _buttonHovered ? 0.23 : 0.12,
+                                      ),
+                                      blurRadius: _buttonHovered ? 18 : 8,
+                                      offset: Offset(0, _buttonHovered ? 7 : 3),
+                                    ),
+                                  ],
+                                ),
+                                child: FilledButton.tonal(
+                                  onPressed: widget.onBrowse,
+                                  style: FilledButton.styleFrom(
+                                    foregroundColor: const Color(0xFFC62828),
+                                    backgroundColor: Colors.white,
+                                    elevation: _buttonHovered ? 5 : 1,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 12,
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Jelajahi lapangan',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.2,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 6,
+        );
+      },
+    );
+  }
+}
+
+class _AnimatedSportBall extends StatelessWidget {
+  const _AnimatedSportBall({required this.controller, required this.size});
+
+  final AnimationController controller;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: size,
+      child: AnimatedBuilder(
+        animation: controller,
+        builder: (context, _) {
+          final phase = controller.value * math.pi * 2;
+          return Transform.translate(
+            offset: Offset(0, math.sin(phase) * 5),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                CustomPaint(
+                  size: Size.square(size),
+                  painter: _PulseWavePainter(progress: controller.value),
                 ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(30),
-                ),
-                child: Text(
-                  'WAKTUNYA MAIN',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onPrimary,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.4,
+                Container(
+                  width: size * 0.54,
+                  height: size * 0.54,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.13),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.28),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        blurRadius: 28,
+                        spreadRadius: 4,
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: RotationTransition(
+                      turns: controller,
+                      child: Icon(
+                        Icons.sports_soccer_rounded,
+                        size: size * 0.37,
+                        color: Colors.white.withValues(alpha: 0.92),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Main bareng,\nbooking gampang.',
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onPrimary,
-                  fontWeight: FontWeight.w900,
-                  height: 1.15,
-                  letterSpacing: -0.5,
-                ),
-              ),
-              const SizedBox(height: 9),
-              Text(
-                'Futsal, padel, dan minisoccer ada di sini.',
-                style: TextStyle(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onPrimary
-                      .withValues(alpha: 0.78),
-                  fontSize: 13,
-                ),
-              ),
-              const SizedBox(height: 18),
-              FilledButton.tonal(
-                onPressed: onBrowse,
-                style: FilledButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.onSurface,
-                  backgroundColor: Theme.of(context).colorScheme.surface,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                ),
-                child: const Text(
-                  'Jelajahi lapangan',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          );
+        },
       ),
     );
   }
+}
+
+class _HeroBackgroundPainter extends CustomPainter {
+  const _HeroBackgroundPainter({required this.progress, required this.isDark});
+
+  final double progress;
+  final bool isDark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final lineColor = Colors.white.withValues(alpha: isDark ? 0.09 : 0.14);
+    final fieldPaint = Paint()
+      ..color = lineColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    final center = Offset(
+      size.width * 0.84 + math.sin(progress * math.pi * 2) * 8,
+      size.height * 0.52,
+    );
+    final radius = size.height * 0.53;
+
+    canvas.drawCircle(center, radius, fieldPaint);
+    canvas.drawCircle(center, radius * 0.48, fieldPaint);
+    canvas.drawLine(
+      Offset(center.dx, center.dy - radius),
+      Offset(center.dx, center.dy + radius),
+      fieldPaint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: Offset(size.width * 0.99, center.dy),
+          width: size.height * 0.58,
+          height: size.height * 0.8,
+        ),
+        const Radius.circular(12),
+      ),
+      fieldPaint,
+    );
+
+    final streakPaint = Paint()
+      ..color = Colors.white.withValues(alpha: isDark ? 0.035 : 0.055)
+      ..strokeWidth = 1;
+    for (var index = 0; index < 4; index++) {
+      final drift = math.sin(progress * math.pi * 2 + index) * 12;
+      final x = size.width * (0.56 + index * 0.12) + drift;
+      canvas.drawLine(
+        Offset(x, -10),
+        Offset(x + size.height * 0.38, size.height + 10),
+        streakPaint,
+      );
+    }
+
+    final lightPaint = Paint();
+    for (var index = 0; index < 5; index++) {
+      final particleProgress = (progress + index * 0.2) % 1;
+      final x = size.width * (0.62 + index * 0.075);
+      final y = size.height * (0.2 + particleProgress * 0.66);
+      lightPaint.color = Colors.white.withValues(
+        alpha: (1 - particleProgress) * 0.3,
+      );
+      canvas.drawCircle(Offset(x, y), 1.5 + (index % 2), lightPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _HeroBackgroundPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.isDark != isDark;
+}
+
+class _PulseWavePainter extends CustomPainter {
+  const _PulseWavePainter({required this.progress});
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    for (var index = 0; index < 3; index++) {
+      final phase = (progress + index / 3) % 1;
+      paint.color = Colors.white.withValues(alpha: (1 - phase) * 0.25);
+      canvas.drawCircle(center, size.width * (0.25 + phase * 0.25), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PulseWavePainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }
 
 class _CategoryChip extends StatelessWidget {
