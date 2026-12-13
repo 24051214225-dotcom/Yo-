@@ -38,6 +38,8 @@ void main() {
       'total_price': 400000,
       'payment_method': 'Transfer Bank VA',
       'payment_status': 'unpaid',
+      'promo_code': 'MAINBARENG15',
+      'discount_amount': 60000,
       'status': 'confirmed',
     });
 
@@ -46,6 +48,8 @@ void main() {
     expect(booking.totalPrice, 400000);
     expect(booking.paymentMethod, 'Transfer Bank VA');
     expect(booking.paymentStatus, 'unpaid');
+    expect(booking.promoCode, 'MAINBARENG15');
+    expect(booking.discountAmount, 60000);
   });
 
   test('user model reads user profile without a role field', () {

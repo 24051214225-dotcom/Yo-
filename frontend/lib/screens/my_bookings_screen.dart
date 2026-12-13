@@ -201,6 +201,23 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                           value:
                               '${formatTime(ticket.startTime)} - ${formatTime(ticket.endTime)}',
                         ),
+                        if (ticket.promoCode != null) ...[
+                          const SizedBox(height: 7),
+                          _TicketDetailRow(
+                            label: 'Kode promo',
+                            value: ticket.promoCode!,
+                          ),
+                          const SizedBox(height: 7),
+                          _TicketDetailRow(
+                            label: 'Diskon 15%',
+                            value: '-${formatRupiah(ticket.discountAmount)}',
+                          ),
+                        ],
+                        const SizedBox(height: 7),
+                        _TicketDetailRow(
+                          label: 'Total dibayar',
+                          value: formatRupiah(ticket.totalPrice),
+                        ),
                         const SizedBox(height: 14),
                         Container(
                           width: double.infinity,
@@ -583,6 +600,17 @@ class _BookingCard extends StatelessWidget {
                       _PaymentMethodTag(method: booking.paymentMethod),
                     ],
                   ),
+                  if (booking.promoCode != null) ...[
+                    const SizedBox(height: 7),
+                    Text(
+                      'Promo ${booking.promoCode} • Diskon ${formatRupiah(booking.discountAmount)}',
+                      style: TextStyle(
+                        color: colorScheme.tertiary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                   if (canShowTicket || canPay) ...[
                     const SizedBox(height: 5),
                     Align(

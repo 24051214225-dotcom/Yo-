@@ -31,8 +31,9 @@ INSERT INTO promos (
   code, description, discount_type, discount_value, min_transaction, is_active
 )
 VALUES
-  ('MAINBARENG10', 'Diskon 10% untuk transaksi minimal Rp100.000.', 'percent', 10, 100000, 1),
-  ('FUTSALHEMAT', 'Potongan Rp15.000 untuk transaksi minimal Rp80.000.', 'fixed', 15000, 80000, 1);
+  ('MAINBARENG15', 'Diskon 15% tanpa minimum transaksi.', 'percent', 15, 0, 1),
+  ('MAINBARENG10', 'Diskon 15% tanpa minimum transaksi.', 'percent', 15, 0, 1),
+  ('FUTSALHEMAT', 'Diskon 15% tanpa minimum transaksi.', 'percent', 15, 0, 1);
 
 INSERT INTO bookings (
   id, user_id, field_id, booking_date, start_time, end_time, total_price,

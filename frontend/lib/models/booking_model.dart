@@ -12,6 +12,8 @@ class BookingModel {
     required this.status,
     required this.paymentMethod,
     required this.paymentStatus,
+    this.promoCode,
+    this.discountAmount = 0,
     this.createdAt,
     this.checkedInAt,
   });
@@ -28,6 +30,8 @@ class BookingModel {
   final String status;
   final String paymentMethod;
   final String paymentStatus;
+  final String? promoCode;
+  final int discountAmount;
   final String? createdAt;
   final String? checkedInAt;
 
@@ -45,6 +49,8 @@ class BookingModel {
       status: json['status'] as String? ?? 'pending',
       paymentMethod: json['payment_method'] as String? ?? 'QRIS',
       paymentStatus: json['payment_status'] as String? ?? 'unpaid',
+      promoCode: json['promo_code'] as String?,
+      discountAmount: _asInt(json['discount_amount']),
       createdAt: json['created_at'] as String?,
       checkedInAt: json['checked_in_at'] as String?,
     );

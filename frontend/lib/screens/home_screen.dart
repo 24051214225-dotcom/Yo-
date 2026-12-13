@@ -9,7 +9,6 @@ import '../models/field_model.dart';
 import '../services/api_exception.dart';
 import '../services/field_service.dart';
 import '../utils/formatters.dart';
-import '../widgets/faq_accordion.dart';
 import '../widgets/field_visual.dart';
 import 'field_detail_screen.dart';
 
@@ -287,9 +286,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       );
                     },
                   ),
-                const SizedBox(height: 32),
-                const FaqAccordion(),
-                const SizedBox(height: 24),
               ],
             );
           },

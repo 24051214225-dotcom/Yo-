@@ -13,6 +13,14 @@ test('calculates percentage and fixed discounts without exceeding subtotal', () 
   assert.equal(
     calculateDiscount({
       discount_type: 'percent',
+      discount_value: 15,
+      min_transaction: 0
+    }, 123456),
+    18518
+  );
+  assert.equal(
+    calculateDiscount({
+      discount_type: 'percent',
       discount_value: 10,
       min_transaction: 100000
     }, 120000),

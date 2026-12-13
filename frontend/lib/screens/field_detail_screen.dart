@@ -8,7 +8,6 @@ import '../models/payment_method.dart';
 import '../services/api_exception.dart';
 import '../services/booking_service.dart';
 import '../services/field_service.dart';
-import '../services/promo_service.dart';
 import '../utils/formatters.dart';
 import '../widgets/field_visual.dart';
 import 'payment_screen.dart';
@@ -32,8 +31,6 @@ class FieldDetailScreen extends StatefulWidget {
 class _FieldDetailScreenState extends State<FieldDetailScreen> {
   final _fieldService = FieldService();
   final _bookingService = BookingService();
-  final _promoService = PromoService();
-  final _promoController = TextEditingController();
   DateTime _selectedDate = DateUtils.dateOnly(DateTime.now());
   List<AvailabilitySlot> _slots = [];
   String? _selectedStartTime;
@@ -41,9 +38,6 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
   int _durationHours = 1;
   bool _loading = true;
   bool _booking = false;
-  bool _promoLoading = false;
-  String? _appliedPromoCode;
-  int _discountAmount = 0;
   Timer? _availabilityRefresh;
   int _availabilityRequest = 0;
 
@@ -59,7 +53,6 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
   @override
   void dispose() {
     _availabilityRefresh?.cancel();
-    _promoController.dispose();
     super.dispose();
   }
 
@@ -75,64 +68,6 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
   int get _primeTimeFee => _isPrimeTime ? (_basePrice * 0.2).round() : 0;
 
   int get _subtotal => _basePrice + _primeTimeFee;
-
-  int get _totalPrice => _subtotal - _discountAmount;
-
-  void _clearAppliedPromo() {
-    _appliedPromoCode = null;
-    _discountAmount = 0;
-  }
-
-  Future<void> _applyPromo() async {
-    final code = _promoController.text.trim();
-    if (_selectedStartTime == null || code.isEmpty || _promoLoading) return;
-    final subtotal = _subtotal;
-    setState(() => _promoLoading = true);
-    try {
-      final result = await _promoService.validate(
-        code: code,
-        subtotal: subtotal,
-      );
-      if (!mounted) return;
-      if (_selectedStartTime == null ||
-          _subtotal != subtotal ||
-          _promoController.text.trim().toUpperCase() != result.code) {
-        return;
-      }
-      setState(() {
-        _appliedPromoCode = result.code;
-        _discountAmount = result.discountAmount;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Promo ${result.code} berhasil digunakan.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    } on ApiException catch (error) {
-      if (mounted) {
-        setState(_clearAppliedPromo);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(error.message),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    } on FormatException catch (error) {
-      if (mounted) {
-        setState(_clearAppliedPromo);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(error.message),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _promoLoading = false);
-    }
-  }
 
   Future<void> _loadAvailability() async {
     final requestId = ++_availabilityRequest;
@@ -157,7 +92,6 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
         if (!selectionValid) {
           _selectedStartTime = null;
           _durationHours = 1;
-          _clearAppliedPromo();
         } else {
           final maximumDuration = _maximumDurationFor(
             slots,
@@ -197,7 +131,6 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
     setState(() {
       _selectedDate = DateUtils.dateOnly(date);
       _selectedStartTime = null;
-      _clearAppliedPromo();
     });
     _loadAvailability();
   }
@@ -240,13 +173,11 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
         startTime: startTime,
         endTime: endTime,
         paymentMethod: paymentMethod,
-        promoCode: _appliedPromoCode,
       );
       if (!mounted) return;
       widget.onBookingCreated();
       setState(() {
         _selectedStartTime = null;
-        _clearAppliedPromo();
       });
       _loadAvailability();
       final paymentCompleted = await Navigator.of(context).push<bool>(
@@ -451,7 +382,6 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                         ? () => setState(() {
                             _selectedStartTime = slot.startTime;
                             _durationHours = 1;
-                            _clearAppliedPromo();
                           })
                         : null,
                   );
@@ -468,8 +398,9 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                       'Prime Time (+20%)',
                       style: TextStyle(fontWeight: FontWeight.w800),
                     ),
-                    backgroundColor:
-                        Theme.of(context).colorScheme.primaryContainer,
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .primaryContainer,
                     labelStyle: TextStyle(
                       color: Theme.of(context).colorScheme.onPrimaryContainer,
                     ),
@@ -495,7 +426,6 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                     showCheckmark: false,
                     onSelected: (_) => setState(() {
                       _durationHours = hours;
-                      _clearAppliedPromo();
                     }),
                     selectedColor: Theme.of(context).colorScheme.primary,
                     labelStyle: TextStyle(
@@ -506,90 +436,6 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                     ),
                   );
                 }),
-              ),
-              const SizedBox(height: 18),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Kode Promo',
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _promoController,
-                              textCapitalization: TextCapitalization.characters,
-                              textInputAction: TextInputAction.done,
-                              onChanged: (value) {
-                                if (_appliedPromoCode != null &&
-                                    value.trim().toUpperCase() !=
-                                        _appliedPromoCode) {
-                                  setState(_clearAppliedPromo);
-                                }
-                              },
-                              onSubmitted: (_) => _applyPromo(),
-                              decoration: const InputDecoration(
-                                hintText: 'Masukkan kode promo',
-                                prefixIcon: Icon(Icons.sell_outlined),
-                                isDense: true,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          FilledButton(
-                            onPressed:
-                                _promoLoading || _selectedStartTime == null
-                                ? null
-                                : _applyPromo,
-                            child: _promoLoading
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Text('Pakai'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: ['MAINBARENG10', 'FUTSALHEMAT']
-                            .map(
-                              (code) => ActionChip(
-                                label: Text(code),
-                                onPressed: () {
-                                  _promoController.text = code;
-                                  _applyPromo();
-                                },
-                              ),
-                            )
-                            .toList(growable: false),
-                      ),
-                      if (_appliedPromoCode != null) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          '$_appliedPromoCode menghemat ${formatRupiah(_discountAmount)}',
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.primary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
               ),
             ],
           ],
@@ -616,8 +462,7 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                   children: [
                     Text(
                       'Harga dasar ${formatRupiah(_basePrice)}'
-                      '${_primeTimeFee > 0 ? ' + ${formatRupiah(_primeTimeFee)} prime time' : ''}'
-                      '${_discountAmount > 0 ? ' - ${formatRupiah(_discountAmount)} promo' : ''}',
+                      '${_primeTimeFee > 0 ? ' + ${formatRupiah(_primeTimeFee)} prime time' : ''}',
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 10,
@@ -625,7 +470,7 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      formatRupiah(_totalPrice),
+                      formatRupiah(_subtotal),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.primary,
                         fontSize: 18,
@@ -673,18 +518,12 @@ class _InfoPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outlineVariant,
-        ),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: 15,
-            color: Theme.of(context).colorScheme.primary,
-          ),
+          Icon(icon, size: 15, color: Theme.of(context).colorScheme.primary),
           const SizedBox(width: 6),
           Text(label, style: const TextStyle(fontSize: 12)),
         ],

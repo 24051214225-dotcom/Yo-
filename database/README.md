@@ -13,7 +13,7 @@ mysql -u root -p < database/seed.sql
 
 Masukkan password MySQL saat diminta. Di phpMyAdmin, pilih **Import**, unggah dan jalankan `schema.sql` terlebih dahulu, lalu ulangi dengan `seed.sql`.
 
-Untuk database `ayo_booking` lama yang belum mendapat fitur promo/check-in, jalankan migrasi satu kali secara berurutan: `migrations/001_add_booking_payment_columns.sql`, `migrations/002_add_field_image_url.sql`, `migrations/003_add_promos_admin_and_prime_time.sql`, lalu `migrations/004_remove_admin_role.sql`. Migrasi keempat menghapus akun demo admin dan kolom role yang dibuat migrasi ketiga. Jika migrasi ketiga tidak pernah dijalankan, jangan jalankan migrasi keempat.
+Untuk database `ayo_booking` lama yang belum mendapat fitur promo/check-in, jalankan migrasi satu kali secara berurutan: `migrations/001_add_booking_payment_columns.sql`, `migrations/002_add_field_image_url.sql`, `migrations/003_add_promos_admin_and_prime_time.sql`, `migrations/004_remove_admin_role.sql`, lalu `migrations/005_set_promos_to_15_percent.sql`. Migrasi keempat menghapus akun demo admin dan kolom role yang dibuat migrasi ketiga. Jika migrasi ketiga tidak pernah dijalankan, jangan jalankan migrasi keempat.
 
 Seed membuat akun demo berikut. Gunakan hanya untuk pengujian lokal dan jangan gunakan kredensial ini di lingkungan publik.
 

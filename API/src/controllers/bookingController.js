@@ -29,9 +29,6 @@ const createBooking = asyncHandler(async (req, res) => {
   const paymentMethod = body.payment_method === undefined
     ? 'QRIS'
     : body.payment_method;
-  const promoCode = body.promo_code === undefined
-    ? null
-    : normalizePromoCode(body.promo_code);
 
   if (fieldId === null || !isValidDate(date) || !start || !end || end.minutes <= start.minutes) {
     throw new HttpError(
@@ -42,8 +39,8 @@ const createBooking = asyncHandler(async (req, res) => {
   if (!PAYMENT_METHODS.includes(paymentMethod)) {
     throw new HttpError(400, 'payment_method harus QRIS, Transfer Bank VA, atau Bayar di Tempat.');
   }
-  if (body.promo_code !== undefined && promoCode === null) {
-    throw new HttpError(400, 'promo_code tidak valid.');
+  if (body.promo_code !== undefined) {
+    throw new HttpError(400, 'promo_code harus dikirim saat konfirmasi pembayaran.');
   }
 
   const connection = await pool.getConnection();
@@ -73,24 +70,8 @@ const createBooking = asyncHandler(async (req, res) => {
       throw new HttpError(400, 'Total harga booking berada di luar batas yang didukung.');
     }
 
-    let discountAmount = 0;
-    if (promoCode !== null) {
-      const [promoRows] = await connection.execute(
-        `SELECT code, description, discount_type, discount_value, min_transaction
-         FROM promos
-         WHERE code = ? AND is_active = 1
-         LIMIT 1
-         FOR UPDATE`,
-        [promoCode]
-      );
-      const promo = promoRows[0];
-      if (!promo) {
-        throw new HttpError(400, 'Kode promo tidak ditemukan atau sudah tidak aktif.');
-      }
-      discountAmount = calculateDiscount(promo, priceBeforeDiscount);
-    }
-
-    const totalPrice = priceBeforeDiscount - discountAmount;
+    const discountAmount = 0;
+    const totalPrice = priceBeforeDiscount;
     if (!Number.isSafeInteger(totalPrice) || totalPrice > 4294967295) {
       throw new HttpError(400, 'Total harga booking berada di luar batas yang didukung.');
     }
@@ -114,8 +95,8 @@ const createBooking = asyncHandler(async (req, res) => {
     const [result] = await connection.execute(
       `INSERT INTO bookings
          (user_id, field_id, booking_date, start_time, end_time, total_price,
-          payment_method, promo_code, discount_amount)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          payment_method)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         req.user.id,
         fieldId,
@@ -123,9 +104,7 @@ const createBooking = asyncHandler(async (req, res) => {
         start.value,
         end.value,
         totalPrice,
-        paymentMethod,
-        promoCode,
-        discountAmount
+        paymentMethod
       ]
     );
     const [bookingRows] = await connection.execute(
@@ -169,6 +148,9 @@ const confirmPayment = asyncHandler(async (req, res) => {
     ? req.body
     : {};
   const paymentMethod = body.payment_method;
+  const promoCode = body.promo_code === undefined
+    ? null
+    : normalizePromoCode(body.promo_code);
 
   if (bookingId === null) {
     throw new HttpError(400, 'ID booking tidak valid.');
@@ -176,12 +158,16 @@ const confirmPayment = asyncHandler(async (req, res) => {
   if (paymentMethod !== undefined && !PAYMENT_METHODS.includes(paymentMethod)) {
     throw new HttpError(400, 'payment_method harus QRIS, Transfer Bank VA, atau Bayar di Tempat.');
   }
+  if (body.promo_code !== undefined && promoCode === null) {
+    throw new HttpError(400, 'promo_code tidak valid.');
+  }
 
   const connection = await pool.getConnection();
   try {
     await connection.beginTransaction();
     const [rows] = await connection.execute(
-      `SELECT id, user_id, status, payment_status, payment_method
+      `SELECT id, user_id, status, payment_status, payment_method,
+              total_price, promo_code, discount_amount
        FROM bookings
        WHERE id = ? AND user_id = ?
        FOR UPDATE`,
@@ -194,15 +180,58 @@ const confirmPayment = asyncHandler(async (req, res) => {
     if (booking.status === 'cancelled') {
       throw new HttpError(409, 'Booking yang dibatalkan tidak dapat dibayar.');
     }
+    if (
+      booking.payment_status === 'paid' &&
+      promoCode !== null &&
+      promoCode !== booking.promo_code
+    ) {
+      throw new HttpError(409, 'Kode promo tidak dapat diterapkan setelah pembayaran.');
+    }
 
     const selectedMethod = booking.payment_status === 'paid'
       ? booking.payment_method
       : paymentMethod || booking.payment_method;
+    let totalPrice = Number(booking.total_price);
+    let discountAmount = Number(booking.discount_amount);
+    let appliedPromoCode = booking.promo_code;
+
+    if (booking.payment_status !== 'paid' && promoCode !== null) {
+      const basePrice = totalPrice + discountAmount;
+      const [promoRows] = await connection.execute(
+        `SELECT code, description, discount_type, discount_value, min_transaction
+         FROM promos
+         WHERE code = ? AND is_active = 1
+         LIMIT 1
+         FOR UPDATE`,
+        [promoCode]
+      );
+      const promo = promoRows[0];
+      if (!promo) {
+        throw new HttpError(400, 'Kode promo tidak ditemukan atau sudah tidak aktif.');
+      }
+
+      discountAmount = calculateDiscount(promo, basePrice);
+      totalPrice = basePrice - discountAmount;
+      appliedPromoCode = promo.code;
+    }
+
+    if (!Number.isSafeInteger(totalPrice) || totalPrice < 0 || totalPrice > 4294967295) {
+      throw new HttpError(400, 'Total harga booking berada di luar batas yang didukung.');
+    }
+
     await connection.execute(
       `UPDATE bookings
-       SET payment_method = ?, payment_status = 'paid'
+       SET payment_method = ?, total_price = ?, promo_code = ?,
+           discount_amount = ?, payment_status = 'paid'
        WHERE id = ? AND user_id = ?`,
-      [selectedMethod, bookingId, req.user.id]
+      [
+        selectedMethod,
+        totalPrice,
+        appliedPromoCode,
+        discountAmount,
+        bookingId,
+        req.user.id
+      ]
     );
     const [updatedRows] = await connection.execute(
       `SELECT b.id, b.user_id, b.field_id, f.name AS field_name,

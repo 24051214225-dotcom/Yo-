@@ -1,6 +1,6 @@
 # AYO Booking REST API
 
-REST API JSON berbasis Node.js, Express, dan MySQL. Untuk database baru, import `../database/schema.sql` dan `../database/seed.sql`. Database lama perlu menjalankan migrasi `001` sampai `004` secara berurutan; migrasi `004_remove_admin_role.sql` menghapus kolom role dan akun admin demo dari database yang sebelumnya memakai migrasi `003`.
+REST API JSON berbasis Node.js, Express, dan MySQL. Untuk database baru, import `../database/schema.sql` dan `../database/seed.sql`. Database lama perlu menjalankan migrasi `001` sampai `005` secara berurutan; migrasi `004_remove_admin_role.sql` menghapus kolom role dan akun admin demo, sedangkan migrasi `005_set_promos_to_15_percent.sql` memperbarui promo aktif menjadi diskon 15%.
 
 ## Menjalankan lokal
 
@@ -28,13 +28,13 @@ Akun dari seed lokal: `test@ayo-booking.local` / `AyoDemo#2026`. Ganti atau hapu
 | `GET` | `/api/fields/:id/availability?date=YYYY-MM-DD` | Tidak | Slot per jam dan status ketersediaan |
 | `POST` | `/api/promos/validate` | Tidak | Validasi promo berdasarkan `code` dan `subtotal` sebelum diskon |
 | `POST` | `/api/bookings` | Bearer JWT | Buat booking; body: `field_id`, `booking_date`, `start_time`, `end_time`, `payment_method` (opsional, default `QRIS`) |
-| `PATCH` | `/api/bookings/:id/pay` | Bearer JWT | Konfirmasi pembayaran simulasi; `payment_method` opsional untuk memilih/mengubah metode |
+| `PATCH` | `/api/bookings/:id/pay` | Bearer JWT | Konfirmasi pembayaran simulasi; menerima `payment_method` dan `promo_code` opsional |
 | `POST` | `/api/bookings/:id/checkin` | Bearer JWT pemilik booking | Simulasikan check-in booking lunas; mengubah status menjadi `completed` |
 | `GET` | `/api/bookings/my` | Bearer JWT | Riwayat booking pengguna, termasuk metode dan status pembayaran; filter opsional `category_id` |
 
 Booking diproses dalam transaksi dan mengunci baris lapangan sebelum memeriksa tumpang tindih jadwal, sehingga request bersamaan untuk lapangan yang sama diserialisasi.
 Metode pembayaran yang diterima: `QRIS`, `Transfer Bank VA`, dan `Bayar di Tempat`. Endpoint pembayaran hanya dapat memperbarui booking milik pengguna yang sedang login; konfirmasi simulasi mengubah `payment_status` menjadi `paid`.
-Harga booking memiliki biaya prime time 20% untuk booking yang **dimulai** antara pukul 18:00 dan 22:00 (inklusif). Promo diterapkan pada harga setelah biaya prime time. `POST /api/promos/validate` menerima `{"code":"MAINBARENG10","subtotal":120000}`; `subtotal` adalah harga sebelum diskon dan harus sudah mencakup biaya prime time bila berlaku. Booking menerima `promo_code` opsional dan menghitung ulang diskon di server. Kode yang tidak aktif, tidak valid, atau tidak memenuhi minimum transaksi ditolak.
+Harga booking memiliki biaya prime time 20% untuk booking yang **dimulai** antara pukul 18:00 dan 22:00 (inklusif). Kode `MAINBARENG15`, `MAINBARENG10`, dan `FUTSALHEMAT` memberi diskon 15% tanpa minimum transaksi. `POST /api/promos/validate` menerima `{"code":"MAINBARENG15","subtotal":120000}` untuk menampilkan diskon sebelum pembayaran. Saat pembayaran, kirim `promo_code` pada `PATCH /api/bookings/:id/pay`; API memvalidasi ulang promo lalu menyimpan potongan dan total akhir dalam transaksi yang sama dengan status `paid`. Kode yang tidak aktif atau tidak valid ditolak. Promo tidak lagi dimasukkan saat membuat booking.
 Check-in mensyaratkan booking milik pengguna yang sedang login memiliki `payment_status = 'paid'` dan `status = 'confirmed'`. API mengubah status booking menjadi `completed` serta mengisi `checked_in_at`; status pembayaran tetap `paid`.
 
 Contoh body booking:
@@ -45,9 +45,8 @@ Contoh body booking:
   "booking_date": "2026-12-10",
   "start_time": "18:00",
   "end_time": "20:00",
-  "payment_method": "QRIS",
-  "promo_code": "MAINBARENG10"
+  "payment_method": "QRIS"
 }
 ```
 
-Respons `POST /api/bookings` berisi `booking_id`, `base_price`, `prime_time_fee`, `discount_amount`, `total_price`, dan objek `booking`. Respons `PATCH /api/bookings/:id/pay` berisi `booking_id`, `total_price`, dan objek `booking`.
+Respons `POST /api/bookings` berisi `booking_id`, `base_price`, `prime_time_fee`, `total_price`, dan objek `booking`. Untuk menerapkan promo dan menandai pembayaran lunas, kirim `{"payment_method":"QRIS","promo_code":"MAINBARENG15"}` ke `PATCH /api/bookings/:id/pay`. Respons memuat `total_price`, `promo_code`, dan `discount_amount` yang tersimpan di booking.

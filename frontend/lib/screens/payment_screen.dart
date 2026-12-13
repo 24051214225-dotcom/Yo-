@@ -7,6 +7,7 @@ import '../models/booking_model.dart';
 import '../models/payment_method.dart';
 import '../services/api_exception.dart';
 import '../services/booking_service.dart';
+import '../services/promo_service.dart';
 import '../utils/formatters.dart';
 
 class PaymentScreen extends StatefulWidget {
@@ -20,10 +21,16 @@ class PaymentScreen extends StatefulWidget {
 
 class _PaymentScreenState extends State<PaymentScreen> {
   final _bookingService = BookingService();
+  final _promoService = PromoService();
+  final _promoController = TextEditingController();
   late String _selectedMethod;
   late DateTime _deadline;
   Timer? _timer;
   bool _confirming = false;
+  bool _validatingPromo = false;
+  String? _appliedPromoCode;
+  String? _promoError;
+  int _discountAmount = 0;
   String? _error;
 
   @override
@@ -44,7 +51,53 @@ class _PaymentScreenState extends State<PaymentScreen> {
   @override
   void dispose() {
     _timer?.cancel();
+    _promoController.dispose();
     super.dispose();
+  }
+
+  void _clearPromo() {
+    setState(() {
+      _appliedPromoCode = null;
+      _discountAmount = 0;
+      _promoError = null;
+    });
+    _promoController.clear();
+  }
+
+  Future<void> _applyPromo() async {
+    if (_appliedPromoCode != null) {
+      _clearPromo();
+      return;
+    }
+
+    final code = _promoController.text.trim().toUpperCase();
+    if (code.isEmpty || _validatingPromo || _confirming) {
+      setState(() => _promoError = 'Masukkan kode promo terlebih dahulu.');
+      return;
+    }
+
+    setState(() {
+      _validatingPromo = true;
+      _promoError = null;
+    });
+    try {
+      final result = await _promoService.validate(
+        code: code,
+        subtotal: widget.booking.totalPrice,
+      );
+      if (!mounted) return;
+      if (_promoController.text.trim().toUpperCase() != result.code) return;
+      setState(() {
+        _appliedPromoCode = result.code;
+        _discountAmount = result.discountAmount;
+      });
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _promoError = error.message);
+    } on FormatException catch (error) {
+      if (mounted) setState(() => _promoError = error.message);
+    } finally {
+      if (mounted) setState(() => _validatingPromo = false);
+    }
   }
 
   String get _remainingTime {
@@ -69,6 +122,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       await _bookingService.confirmPayment(
         bookingId: widget.booking.id,
         paymentMethod: _selectedMethod,
+        promoCode: _appliedPromoCode,
       );
       if (!mounted) return;
       await showDialog<void>(
@@ -107,6 +161,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
   Widget build(BuildContext context) {
     final booking = widget.booking;
     final isPaid = booking.paymentStatus == 'paid';
+    final discountColor = Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF81C784)
+        : const Color(0xFF2E7D32);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Pembayaran')),
@@ -143,10 +200,130 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   ),
                   const Divider(height: 26),
                   _BillRow(
-                    label: 'Total pembayaran',
+                    label: 'Harga Awal',
                     value: formatRupiah(booking.totalPrice),
+                  ),
+                  if (_appliedPromoCode != null) ...[
+                    const SizedBox(height: 10),
+                    _BillRow(
+                      label: 'Diskon Promo 15%',
+                      value: '-${formatRupiah(_discountAmount)}',
+                      labelColor: discountColor,
+                      valueColor: discountColor,
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  _BillRow(
+                    label: 'Total Bayar Akhir',
+                    value: formatRupiah(booking.totalPrice - _discountAmount),
                     emphasized: true,
                   ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Punya Kode Promo?',
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _promoController,
+                          enabled: !isPaid && !_confirming,
+                          textCapitalization: TextCapitalization.characters,
+                          autocorrect: false,
+                          textInputAction: TextInputAction.done,
+                          onChanged: (value) {
+                            if (_appliedPromoCode != null &&
+                                value.trim().toUpperCase() !=
+                                    _appliedPromoCode) {
+                              setState(() {
+                                _appliedPromoCode = null;
+                                _discountAmount = 0;
+                              });
+                            }
+                            if (_promoError != null) {
+                              setState(() => _promoError = null);
+                            }
+                          },
+                          onSubmitted: (_) => _applyPromo(),
+                          decoration: const InputDecoration(
+                            hintText: 'Masukkan kode promo',
+                            prefixIcon: Icon(Icons.sell_outlined),
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton(
+                        onPressed: isPaid || _confirming || _validatingPromo
+                            ? null
+                            : _applyPromo,
+                        child: _validatingPromo
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text(
+                                _appliedPromoCode == null ? 'Pakai' : 'Hapus',
+                              ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: ['MAINBARENG15', 'MAINBARENG10']
+                        .map(
+                          (code) => ActionChip(
+                            label: Text('$code • Diskon 15%'),
+                            onPressed: isPaid || _confirming || _validatingPromo
+                                ? null
+                                : () {
+                                    if (_appliedPromoCode != null) {
+                                      _clearPromo();
+                                    }
+                                    _promoController.text = code;
+                                    _applyPromo();
+                                  },
+                          ),
+                        )
+                        .toList(growable: false),
+                  ),
+                  if (_appliedPromoCode != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '$_appliedPromoCode berhasil digunakan.',
+                      style: TextStyle(
+                        color: discountColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                  if (_promoError != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _promoError!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -248,9 +425,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       color: Theme.of(context).colorScheme.onPrimary,
                     ),
                   )
-                : Text(
-                    isPaid ? 'Lihat riwayat booking' : 'Konfirmasi Pembayaran',
-                  ),
+                : Text(isPaid ? 'Lihat riwayat booking' : 'Bayar Sekarang'),
           ),
         ),
       ),
@@ -318,24 +493,31 @@ class _BillRow extends StatelessWidget {
     required this.label,
     required this.value,
     this.emphasized = false,
+    this.labelColor,
+    this.valueColor,
   });
 
   final String label;
   final String value;
   final bool emphasized;
+  final Color? labelColor;
+  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
-    final color = emphasized
-        ? Theme.of(context).colorScheme.primary
-        : Theme.of(context).colorScheme.onSurface;
+    final color =
+        valueColor ??
+        (emphasized
+            ? Theme.of(context).colorScheme.primary
+            : Theme.of(context).colorScheme.onSurface);
     return Row(
       children: [
         Expanded(
           child: Text(
             label,
             style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              color:
+                  labelColor ?? Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 13,
             ),
           ),
