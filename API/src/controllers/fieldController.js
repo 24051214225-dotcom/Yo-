@@ -122,6 +122,7 @@ const getAvailability = asyncHandler(async (req, res) => {
       start_time: formatTime(start),
       end_time: formatTime(end),
       status: booked ? 'booked' : 'available',
+      is_booked: booked,
       available: !booked
     });
   }

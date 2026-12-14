@@ -12,9 +12,22 @@ import '../services/promo_service.dart';
 import '../utils/formatters.dart';
 
 class PaymentScreen extends StatefulWidget {
-  const PaymentScreen({required this.booking, super.key});
+  const PaymentScreen({
+    required this.booking,
+    this.selectedSlots = const [],
+    this.startTime,
+    this.endTime,
+    this.duration,
+    this.subtotal,
+    super.key,
+  });
 
   final BookingModel booking;
+  final List<String> selectedSlots;
+  final String? startTime;
+  final String? endTime;
+  final int? duration;
+  final int? subtotal;
 
   @override
   State<PaymentScreen> createState() => _PaymentScreenState();
@@ -34,6 +47,18 @@ class _PaymentScreenState extends State<PaymentScreen> {
   String? _promoError;
   int _discountAmount = 0;
   String? _error;
+
+  String get _startTime => widget.startTime ?? widget.booking.startTime;
+
+  String get _endTime => widget.endTime ?? widget.booking.endTime;
+
+  int get _duration =>
+      widget.duration ??
+      (widget.selectedSlots.isEmpty
+          ? widget.booking.durationHours
+          : widget.selectedSlots.length);
+
+  int get _subtotal => widget.subtotal ?? widget.booking.totalPrice;
 
   @override
   void initState() {
@@ -85,7 +110,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     try {
       final result = await _promoService.validate(
         code: code,
-        subtotal: widget.booking.totalPrice,
+        subtotal: _subtotal,
       );
       if (!mounted) return;
       if (_promoController.text.trim().toUpperCase() != result.code) return;
@@ -169,7 +194,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       value:
                           '${formatShortDate(updatedBooking.bookingDate)} · '
                           '${formatTime(updatedBooking.startTime)} - '
-                          '${formatTime(updatedBooking.endTime)}',
+                          '${formatTime(updatedBooking.endTime)} '
+                          '(${updatedBooking.durationHours} Jam)',
                     ),
                     if (updatedBooking.promoCode != null &&
                         updatedBooking.discountAmount > 0) ...[
@@ -290,13 +316,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   _BillRow(
                     label: 'Waktu',
                     value:
-                        '${formatTime(booking.startTime)} - ${formatTime(booking.endTime)}',
+                        '${formatTime(_startTime)} - ${formatTime(_endTime)} '
+                        '($_duration Jam)',
                   ),
                   const Divider(height: 26),
-                  _BillRow(
-                    label: 'Harga Awal',
-                    value: formatRupiah(booking.totalPrice),
-                  ),
+                  _BillRow(label: 'Harga Awal', value: formatRupiah(_subtotal)),
                   if (_appliedPromoCode != null) ...[
                     const SizedBox(height: 10),
                     _BillRow(
@@ -309,7 +333,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   const SizedBox(height: 10),
                   _BillRow(
                     label: 'Total Bayar Akhir',
-                    value: formatRupiah(booking.totalPrice - _discountAmount),
+                    value: formatRupiah(_subtotal - _discountAmount),
                     emphasized: true,
                   ),
                 ],

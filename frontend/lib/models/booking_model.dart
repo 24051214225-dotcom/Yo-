@@ -35,6 +35,11 @@ class BookingModel {
   final String? createdAt;
   final String? checkedInAt;
 
+  int get durationHours {
+    final minutes = _timeToMinutes(endTime) - _timeToMinutes(startTime);
+    return minutes > 0 && minutes % 60 == 0 ? minutes ~/ 60 : 0;
+  }
+
   factory BookingModel.fromJson(Map<String, dynamic> json) {
     return BookingModel(
       id: _asInt(json['id']),
@@ -55,6 +60,15 @@ class BookingModel {
       checkedInAt: json['checked_in_at'] as String?,
     );
   }
+}
+
+int _timeToMinutes(String value) {
+  final parts = value.split(':');
+  if (parts.length < 2) return 0;
+  final hours = int.tryParse(parts[0]);
+  final minutes = int.tryParse(parts[1]);
+  if (hours == null || minutes == null) return 0;
+  return hours * 60 + minutes;
 }
 
 int _asInt(Object? value) {

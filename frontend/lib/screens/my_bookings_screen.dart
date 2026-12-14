@@ -220,7 +220,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                         _TicketDetailRow(
                           label: 'Waktu',
                           value:
-                              '${formatTime(ticket.startTime)} - ${formatTime(ticket.endTime)}',
+                              '${formatTime(ticket.startTime)} - '
+                              '${formatTime(ticket.endTime)} '
+                              '(${ticket.durationHours} Jam)',
                         ),
                         if (ticket.promoCode != null) ...[
                           const SizedBox(height: 7),
@@ -600,7 +602,9 @@ class _BookingCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        '${formatTime(booking.startTime)} - ${formatTime(booking.endTime)}',
+                        '${formatTime(booking.startTime)} - '
+                        '${formatTime(booking.endTime)} '
+                        '(${booking.durationHours} Jam)',
                         style: TextStyle(
                           color: colorScheme.onSurfaceVariant,
                           fontSize: 12,

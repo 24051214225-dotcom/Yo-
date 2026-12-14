@@ -9,6 +9,7 @@ class BookingService {
     required String bookingDate,
     required String startTime,
     required String endTime,
+    required int duration,
     required String paymentMethod,
   }) async {
     final response = await _client.post(
@@ -19,6 +20,7 @@ class BookingService {
         'booking_date': bookingDate,
         'start_time': startTime,
         'end_time': endTime,
+        'duration': duration,
         'payment_method': paymentMethod,
       },
     );

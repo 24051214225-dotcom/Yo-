@@ -47,12 +47,34 @@ void main() {
 
     expect(booking.categoryName, 'Padel');
     expect(booking.endTime, '20:00:00');
+    expect(booking.durationHours, 2);
     expect(booking.totalPrice, 400000);
     expect(booking.paymentMethod, 'Transfer Bank VA');
     expect(booking.paymentStatus, 'unpaid');
     expect(booking.promoCode, 'MAINBARENG15');
     expect(booking.discountAmount, 60000);
   });
+
+  test(
+    'availability model respects booked slots and maps slot availability',
+    () {
+      final bookedSlot = AvailabilitySlot.fromJson({
+        'start_time': '10:00:00',
+        'end_time': '11:00:00',
+        'status': 'booked',
+        'is_booked': true,
+      });
+      final availableSlot = AvailabilitySlot.fromJson({
+        'start_time': '11:00:00',
+        'end_time': '12:00:00',
+        'status': 'available',
+        'is_booked': false,
+      });
+
+      expect(bookedSlot.available, isFalse);
+      expect(availableSlot.available, isTrue);
+    },
+  );
 
   test('user model reads user profile without a role field', () {
     final user = UserModel.fromJson({

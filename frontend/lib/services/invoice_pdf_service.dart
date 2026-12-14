@@ -69,7 +69,9 @@ class InvoicePdfService {
             pw.SizedBox(height: 11),
             _invoiceRow(
               'Waktu',
-              '${formatTime(booking.startTime)} - ${formatTime(booking.endTime)}',
+              '${formatTime(booking.startTime)} - '
+                  '${formatTime(booking.endTime)} '
+                  '(${booking.durationHours} Jam)',
             ),
             pw.SizedBox(height: 11),
             _invoiceRow('Metode pembayaran', booking.paymentMethod),

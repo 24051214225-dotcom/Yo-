@@ -35,13 +35,23 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
   final _bookingService = BookingService();
   DateTime _selectedDate = DateUtils.dateOnly(DateTime.now());
   List<AvailabilitySlot> _slots = [];
-  String? _selectedStartTime;
+  final List<String> _selectedSlots = [];
   String? _error;
-  int _durationHours = 1;
   bool _loading = true;
   bool _booking = false;
   Timer? _availabilityRefresh;
   int _availabilityRequest = 0;
+
+  String? get _selectedStartTime =>
+      _selectedSlots.isEmpty ? null : _selectedSlots.first;
+
+  String? get _selectedEndTime {
+    if (_selectedSlots.isEmpty) return null;
+    final lastIndex = _slots.indexWhere(
+      (slot) => slot.startTime == _selectedSlots.last,
+    );
+    return lastIndex < 0 ? null : _slots[lastIndex].endTime;
+  }
 
   @override
   void initState() {
@@ -65,7 +75,7 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
     return hour != null && hour >= 18 && hour <= 22;
   }
 
-  int get _basePrice => widget.field.pricePerHour * _durationHours;
+  int get _basePrice => widget.field.pricePerHour * _selectedSlots.length;
 
   int get _primeTimeFee => _isPrimeTime ? (_basePrice * 0.2).round() : 0;
 
@@ -86,22 +96,14 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
       if (!mounted || requestId != _availabilityRequest) return;
       setState(() {
         _slots = slots;
-        final selectionValid =
-            _selectedStartTime != null &&
-            slots.any(
-              (slot) => slot.startTime == _selectedStartTime && slot.available,
-            );
-        if (!selectionValid) {
-          _selectedStartTime = null;
-          _durationHours = 1;
+        if (!_selectionIsAvailable(slots)) {
+          _selectedSlots.clear();
         } else {
-          final maximumDuration = _maximumDurationFor(
-            slots,
-            _selectedStartTime,
+          _selectedSlots.sort(
+            (left, right) => slots
+                .indexWhere((slot) => slot.startTime == left)
+                .compareTo(slots.indexWhere((slot) => slot.startTime == right)),
           );
-          if (_durationHours > maximumDuration) {
-            _durationHours = maximumDuration;
-          }
         }
       });
     } on ApiException catch (error) {
@@ -132,7 +134,7 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
     if (date == null || !mounted) return;
     setState(() {
       _selectedDate = DateUtils.dateOnly(date);
-      _selectedStartTime = null;
+      _selectedSlots.clear();
     });
     _loadAvailability();
   }
@@ -182,36 +184,80 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
     }
   }
 
-  int _maximumDuration() {
-    return _maximumDurationFor(_slots, _selectedStartTime);
+  bool _selectionIsAvailable(List<AvailabilitySlot> slots) {
+    var previousIndex = -1;
+    for (final selectedTime in _selectedSlots) {
+      final index = slots.indexWhere((slot) => slot.startTime == selectedTime);
+      if (index < 0 || !slots[index].available) return false;
+      if (previousIndex >= 0 && index != previousIndex + 1) return false;
+      previousIndex = index;
+    }
+    return true;
   }
 
-  int _maximumDurationFor(List<AvailabilitySlot> slots, String? startTime) {
-    if (startTime == null) return 0;
-    final startIndex = slots.indexWhere((slot) => slot.startTime == startTime);
-    if (startIndex < 0) return 0;
+  void _toggleSlot(AvailabilitySlot slot) {
+    if (!slot.available) return;
+    final slotIndex = _slots.indexWhere(
+      (candidate) => candidate.startTime == slot.startTime,
+    );
+    if (slotIndex < 0) return;
 
-    var count = 0;
-    var expectedStart = slots[startIndex].startTime;
-    for (var index = startIndex; index < slots.length; index++) {
-      final slot = slots[index];
-      if (!slot.available || slot.startTime != expectedStart) break;
-      count++;
-      expectedStart = slot.endTime;
+    final selectedIndex = _selectedSlots.indexOf(slot.startTime);
+    if (selectedIndex >= 0) {
+      setState(() {
+        if (_selectedSlots.length == 1) {
+          _selectedSlots.clear();
+        } else if (selectedIndex == 0) {
+          _selectedSlots.removeAt(0);
+        } else if (selectedIndex == _selectedSlots.length - 1) {
+          _selectedSlots.removeLast();
+        } else {
+          _selectedSlots
+            ..clear()
+            ..add(slot.startTime);
+        }
+      });
+      return;
     }
-    return count;
+
+    if (_selectedSlots.isEmpty) {
+      setState(() => _selectedSlots.add(slot.startTime));
+      return;
+    }
+
+    final firstIndex = _slots.indexWhere(
+      (candidate) => candidate.startTime == _selectedSlots.first,
+    );
+    final lastIndex = _slots.indexWhere(
+      (candidate) => candidate.startTime == _selectedSlots.last,
+    );
+    if (slotIndex == firstIndex - 1) {
+      setState(() => _selectedSlots.insert(0, slot.startTime));
+    } else if (slotIndex == lastIndex + 1) {
+      setState(() => _selectedSlots.add(slot.startTime));
+    } else {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Pilih slot yang berurutan tanpa melompati jam.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
   }
 
   Future<void> _confirmBooking() async {
+    final selectedSlots = List<String>.unmodifiable(_selectedSlots);
     final startTime = _selectedStartTime;
-    if (startTime == null || _maximumDuration() < _durationHours) return;
+    final endTime = _selectedEndTime;
+    if (startTime == null || endTime == null || selectedSlots.isEmpty) return;
 
     final paymentMethod = await _choosePaymentMethod();
     if (paymentMethod == null || !mounted) return;
 
     final date = DateFormat('yyyy-MM-dd').format(_selectedDate);
-    final startMinutes = _minutesFromTime(startTime);
-    final endTime = _timeFromMinutes(startMinutes + (_durationHours * 60));
+    final duration = selectedSlots.length;
     setState(() => _booking = true);
     try {
       final booking = await _bookingService.createBooking(
@@ -219,16 +265,24 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
         bookingDate: date,
         startTime: startTime,
         endTime: endTime,
+        duration: duration,
         paymentMethod: paymentMethod,
       );
       if (!mounted) return;
       widget.onBookingCreated();
-      setState(() {
-        _selectedStartTime = null;
-      });
+      setState(_selectedSlots.clear);
       _loadAvailability();
       final paymentCompleted = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(builder: (_) => PaymentScreen(booking: booking)),
+        MaterialPageRoute(
+          builder: (_) => PaymentScreen(
+            booking: booking,
+            selectedSlots: selectedSlots,
+            startTime: startTime,
+            endTime: endTime,
+            duration: duration,
+            subtotal: booking.totalPrice,
+          ),
+        ),
       );
       if (paymentCompleted == true && mounted) {
         widget.onPaymentCompleted();
@@ -298,20 +352,10 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
     );
   }
 
-  int _minutesFromTime(String value) {
-    final parts = value.split(':');
-    return int.parse(parts[0]) * 60 + int.parse(parts[1]);
-  }
-
-  String _timeFromMinutes(int value) {
-    final hour = (value ~/ 60).toString().padLeft(2, '0');
-    final minute = (value % 60).toString().padLeft(2, '0');
-    return '$hour:$minute';
-  }
-
   @override
   Widget build(BuildContext context) {
-    final maximumDuration = _maximumDuration();
+    final selectedStartTime = _selectedStartTime;
+    final selectedEndTime = _selectedEndTime;
     return Scaffold(
       appBar: AppBar(title: const Text('Detail lapangan')),
       body: RefreshIndicator(
@@ -472,68 +516,32 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                 ),
                 itemBuilder: (context, index) {
                   final slot = _slots[index];
-                  final selected = slot.startTime == _selectedStartTime;
+                  final selected = _selectedSlots.contains(slot.startTime);
                   return _SlotTile(
                     slot: slot,
                     selected: selected,
-                    onTap: slot.available
-                        ? () => setState(() {
-                            _selectedStartTime = slot.startTime;
-                            _durationHours = 1;
-                          })
-                        : null,
+                    onTap: slot.available ? () => _toggleSlot(slot) : null,
                   );
                 },
               ),
-            if (_selectedStartTime != null && maximumDuration > 0) ...[
+            if (_selectedSlots.isNotEmpty && _isPrimeTime) ...[
               const SizedBox(height: 22),
-              if (_isPrimeTime) ...[
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Chip(
-                    avatar: const Icon(Icons.bolt_rounded, size: 18),
-                    label: const Text(
-                      'Prime Time (+20%)',
-                      style: TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    backgroundColor: Theme.of(context)
-                        .colorScheme
-                        .primaryContainer,
-                    labelStyle: TextStyle(
-                      color: Theme.of(context).colorScheme.onPrimaryContainer,
-                    ),
-                    side: BorderSide.none,
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Chip(
+                  avatar: const Icon(Icons.bolt_rounded, size: 18),
+                  label: const Text(
+                    'Prime Time (+20%)',
+                    style: TextStyle(fontWeight: FontWeight.w800),
                   ),
+                  backgroundColor: Theme.of(context)
+                      .colorScheme
+                      .primaryContainer,
+                  labelStyle: TextStyle(
+                    color: Theme.of(context).colorScheme.onPrimaryContainer,
+                  ),
+                  side: BorderSide.none,
                 ),
-                const SizedBox(height: 8),
-              ],
-              Text(
-                'Durasi bermain',
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 9,
-                children: List.generate(maximumDuration, (index) {
-                  final hours = index + 1;
-                  final selected = hours == _durationHours;
-                  return ChoiceChip(
-                    label: Text('$hours jam'),
-                    selected: selected,
-                    showCheckmark: false,
-                    onSelected: (_) => setState(() {
-                      _durationHours = hours;
-                    }),
-                    selectedColor: Theme.of(context).colorScheme.primary,
-                    labelStyle: TextStyle(
-                      color: selected
-                          ? Theme.of(context).colorScheme.onPrimary
-                          : Theme.of(context).colorScheme.onSurface,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  );
-                }),
               ),
             ],
           ],
@@ -559,8 +567,13 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Harga dasar ${formatRupiah(_basePrice)}'
-                      '${_primeTimeFee > 0 ? ' + ${formatRupiah(_primeTimeFee)} prime time' : ''}',
+                      _selectedSlots.isEmpty ||
+                              selectedStartTime == null ||
+                              selectedEndTime == null
+                          ? 'Pilih slot jam tersedia'
+                          : '${_selectedSlots.length} Jam '
+                                '(${formatTime(selectedStartTime)} - '
+                                '${formatTime(selectedEndTime)})',
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 10,
@@ -568,7 +581,9 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      formatRupiah(_subtotal),
+                      _selectedSlots.isEmpty
+                          ? 'Total Rp 0'
+                          : 'Total ${formatRupiah(_subtotal)}',
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.primary,
                         fontSize: 18,
@@ -580,7 +595,11 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
               ),
               const SizedBox(width: 16),
               FilledButton(
-                onPressed: _selectedStartTime == null || _booking || _loading
+                onPressed:
+                    _selectedSlots.isEmpty ||
+                        selectedEndTime == null ||
+                        _booking ||
+                        _loading
                     ? null
                     : _confirmBooking,
                 style: FilledButton.styleFrom(minimumSize: const Size(165, 50)),

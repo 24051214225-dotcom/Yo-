@@ -36,6 +36,16 @@ const createBooking = asyncHandler(async (req, res) => {
       'field_id, booking_date, start_time, atau end_time tidak valid. Waktu harus pada batas jam penuh.'
     );
   }
+  const durationHours = (end.minutes - start.minutes) / 60;
+  if (
+    body.duration !== undefined &&
+    (!Number.isSafeInteger(body.duration) || body.duration !== durationHours)
+  ) {
+    throw new HttpError(
+      400,
+      'duration harus berupa jumlah jam bulat yang sama dengan rentang start_time dan end_time.'
+    );
+  }
   if (!PAYMENT_METHODS.includes(paymentMethod)) {
     throw new HttpError(400, 'payment_method harus QRIS, Transfer Bank VA, atau Bayar di Tempat.');
   }
@@ -63,7 +73,6 @@ const createBooking = asyncHandler(async (req, res) => {
       throw new HttpError(400, 'Waktu booking berada di luar jam operasional lapangan.');
     }
 
-    const durationHours = (end.minutes - start.minutes) / 60;
     const { basePrice, primeTimeFee, priceBeforeDiscount } =
       calculateBookingPrice(field.price_per_hour, durationHours, start.hour);
     if (!Number.isSafeInteger(priceBeforeDiscount)) {

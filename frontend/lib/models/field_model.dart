@@ -53,11 +53,14 @@ class AvailabilitySlot {
   final bool available;
 
   factory AvailabilitySlot.fromJson(Map<String, dynamic> json) {
+    final status = json['status'] as String?;
+    final isBooked = json['is_booked'] == true || status == 'booked';
+    final available = json['available'];
     return AvailabilitySlot(
       startTime: json['start_time'] as String? ?? '',
       endTime: json['end_time'] as String? ?? '',
-      status: json['status'] as String? ?? 'booked',
-      available: json['available'] == true,
+      status: status ?? (isBooked ? 'booked' : 'available'),
+      available: available is bool ? available : !isBooked,
     );
   }
 }

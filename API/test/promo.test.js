@@ -66,6 +66,11 @@ test('adds prime-time surcharge only when start hour is 18:00 through 22:00', ()
     primeTimeFee: 60000,
     priceBeforeDiscount: 360000
   });
+  assert.deepEqual(calculateBookingPrice(150000, 3, 18), {
+    basePrice: 450000,
+    primeTimeFee: 90000,
+    priceBeforeDiscount: 540000
+  });
   assert.deepEqual(calculateBookingPrice(150000, 1, 22), {
     basePrice: 150000,
     primeTimeFee: 30000,
