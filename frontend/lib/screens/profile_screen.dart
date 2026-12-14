@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../models/user_model.dart';
+import '../services/api_exception.dart';
+import '../services/user_service.dart';
 import '../widgets/faq_accordion.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({
     required this.user,
     required this.onLogout,
+    required this.onUserUpdated,
     required this.themeMode,
     required this.onToggleTheme,
     super.key,
@@ -14,8 +17,278 @@ class ProfileScreen extends StatelessWidget {
 
   final UserModel user;
   final Future<void> Function() onLogout;
+  final Future<void> Function(UserModel) onUserUpdated;
   final ThemeMode themeMode;
   final VoidCallback onToggleTheme;
+
+  Future<void> _editProfile(BuildContext context) async {
+    final nameController = TextEditingController(text: user.name);
+    final phoneController = TextEditingController(text: user.phone);
+    final formKey = GlobalKey<FormState>();
+    var saving = false;
+    String? error;
+
+    final updatedUser = await showDialog<UserModel>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Edit Profil'),
+          content: SizedBox(
+            width: 420,
+            child: Form(
+              key: formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextFormField(
+                      controller: nameController,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(
+                        labelText: 'Nama Lengkap',
+                        prefixIcon: Icon(Icons.person_outline_rounded),
+                      ),
+                      validator: (value) =>
+                          value == null || value.trim().isEmpty
+                          ? 'Nama lengkap wajib diisi.'
+                          : null,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: phoneController,
+                      keyboardType: TextInputType.phone,
+                      decoration: const InputDecoration(
+                        labelText: 'Nomor WhatsApp / HP',
+                        prefixIcon: Icon(Icons.phone_outlined),
+                      ),
+                      validator: (value) =>
+                          value == null || value.trim().isEmpty
+                          ? 'Nomor WhatsApp / HP wajib diisi.'
+                          : value.trim().length > 20
+                          ? 'Maksimal 20 karakter.'
+                          : null,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      initialValue: user.email,
+                      readOnly: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Email',
+                        prefixIcon: Icon(Icons.email_outlined),
+                        suffixIcon: Icon(Icons.lock_outline_rounded),
+                      ),
+                    ),
+                    if (error != null) ...[
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          error!,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(dialogContext),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (!(formKey.currentState?.validate() ?? false)) return;
+                      setDialogState(() {
+                        saving = true;
+                        error = null;
+                      });
+                      try {
+                        final updated = await UserService().updateProfile(
+                          userId: user.id,
+                          name: nameController.text.trim(),
+                          phone: phoneController.text.trim(),
+                        );
+                        if (dialogContext.mounted) {
+                          Navigator.pop(dialogContext, updated);
+                        }
+                      } on ApiException catch (exception) {
+                        if (dialogContext.mounted) {
+                          setDialogState(() => error = exception.message);
+                        }
+                      } on FormatException catch (exception) {
+                        if (dialogContext.mounted) {
+                          setDialogState(() => error = exception.message);
+                        }
+                      } finally {
+                        if (dialogContext.mounted) {
+                          setDialogState(() => saving = false);
+                        }
+                      }
+                    },
+              child: saving
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Simpan Perubahan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    nameController.dispose();
+    phoneController.dispose();
+
+    if (updatedUser == null || !context.mounted) return;
+    await onUserUpdated(updatedUser);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profil berhasil diperbarui')),
+      );
+    }
+  }
+
+  Future<void> _changePassword(BuildContext context) async {
+    final oldPasswordController = TextEditingController();
+    final newPasswordController = TextEditingController();
+    final confirmationController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    var saving = false;
+    var showOldPassword = false;
+    var showNewPassword = false;
+    var showConfirmation = false;
+    String? error;
+
+    final changed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Ganti Password'),
+          content: SizedBox(
+            width: 420,
+            child: Form(
+              key: formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _PasswordInput(
+                      controller: oldPasswordController,
+                      label: 'Password Lama',
+                      obscureText: !showOldPassword,
+                      onToggleVisibility: () => setDialogState(
+                        () => showOldPassword = !showOldPassword,
+                      ),
+                      validator: (value) => value == null || value.isEmpty
+                          ? 'Password lama wajib diisi.'
+                          : null,
+                    ),
+                    const SizedBox(height: 12),
+                    _PasswordInput(
+                      controller: newPasswordController,
+                      label: 'Password Baru',
+                      obscureText: !showNewPassword,
+                      onToggleVisibility: () => setDialogState(
+                        () => showNewPassword = !showNewPassword,
+                      ),
+                      validator: (value) => value == null || value.length < 6
+                          ? 'Password baru minimal 6 karakter.'
+                          : null,
+                    ),
+                    const SizedBox(height: 12),
+                    _PasswordInput(
+                      controller: confirmationController,
+                      label: 'Konfirmasi Password Baru',
+                      obscureText: !showConfirmation,
+                      onToggleVisibility: () => setDialogState(
+                        () => showConfirmation = !showConfirmation,
+                      ),
+                      validator: (value) => value != newPasswordController.text
+                          ? 'Konfirmasi password tidak cocok.'
+                          : null,
+                    ),
+                    if (error != null) ...[
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          error!,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(dialogContext),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (!(formKey.currentState?.validate() ?? false)) return;
+                      setDialogState(() {
+                        saving = true;
+                        error = null;
+                      });
+                      try {
+                        await UserService().changePassword(
+                          userId: user.id,
+                          oldPassword: oldPasswordController.text,
+                          newPassword: newPasswordController.text,
+                        );
+                        if (dialogContext.mounted) {
+                          Navigator.pop(dialogContext, true);
+                        }
+                      } on ApiException catch (exception) {
+                        if (dialogContext.mounted) {
+                          setDialogState(() => error = exception.message);
+                        }
+                      } on FormatException catch (exception) {
+                        if (dialogContext.mounted) {
+                          setDialogState(() => error = exception.message);
+                        }
+                      } finally {
+                        if (dialogContext.mounted) {
+                          setDialogState(() => saving = false);
+                        }
+                      }
+                    },
+              child: saving
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Ubah Password'),
+            ),
+          ],
+        ),
+      ),
+    );
+    oldPasswordController.dispose();
+    newPasswordController.dispose();
+    confirmationController.dispose();
+
+    if (changed == true && context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Password berhasil diubah')));
+    }
+  }
 
   Future<void> _confirmLogout(BuildContext context) async {
     final confirmed = await showDialog<bool>(
@@ -121,6 +394,34 @@ class ProfileScreen extends StatelessWidget {
           Card(
             child: Column(
               children: [
+                ListTile(
+                  leading: Icon(
+                    Icons.edit_outlined,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  title: const Text('Edit Profil'),
+                  subtitle: const Text('Ubah nama dan nomor WhatsApp / HP'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _editProfile(context),
+                ),
+                const Divider(height: 1, indent: 18, endIndent: 18),
+                ListTile(
+                  leading: Icon(
+                    Icons.lock_reset_rounded,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  title: const Text('Ganti Password'),
+                  subtitle: const Text('Perbarui password akun'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _changePassword(context),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Card(
+            child: Column(
+              children: [
                 _ProfileRow(
                   icon: Icons.sports_tennis_rounded,
                   label: 'Olahraga tersedia',
@@ -162,6 +463,45 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _PasswordInput extends StatelessWidget {
+  const _PasswordInput({
+    required this.controller,
+    required this.label,
+    required this.obscureText,
+    required this.onToggleVisibility,
+    required this.validator,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final bool obscureText;
+  final VoidCallback onToggleVisibility;
+  final String? Function(String?) validator;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: controller,
+      obscureText: obscureText,
+      validator: validator,
+      autofillHints: const [AutofillHints.password],
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: const Icon(Icons.lock_outline_rounded),
+        suffixIcon: IconButton(
+          tooltip: obscureText ? 'Tampilkan password' : 'Sembunyikan password',
+          onPressed: onToggleVisibility,
+          icon: Icon(
+            obscureText
+                ? Icons.visibility_outlined
+                : Icons.visibility_off_outlined,
+          ),
+        ),
       ),
     );
   }

@@ -35,6 +35,9 @@ class AuthService {
 
   Future<AuthSession?> restoreSession() => _client.tokenStorage.readSession();
 
+  Future<void> persistSession(AuthSession session) =>
+      _client.tokenStorage.saveSession(session);
+
   Future<void> logout() => _client.tokenStorage.clear();
 
   Future<AuthSession> _saveResponse(Map<String, dynamic> response) async {

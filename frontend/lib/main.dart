@@ -51,6 +51,14 @@ class _AyoSewaAppState extends State<AyoSewaApp> {
     setState(() => _session = session);
   }
 
+  Future<void> _onProfileUpdated(UserModel user) async {
+    final session = _session;
+    if (session == null) return;
+    final updatedSession = AuthSession(token: session.token, user: user);
+    await _authService.persistSession(updatedSession);
+    if (mounted) setState(() => _session = updatedSession);
+  }
+
   Future<void> _logout() async {
     await _authService.logout();
     if (mounted) setState(() => _session = null);
@@ -79,6 +87,7 @@ class _AyoSewaAppState extends State<AyoSewaApp> {
           : MainNavigation(
               session: _session!,
               onLogout: _logout,
+              onProfileUpdated: _onProfileUpdated,
               themeMode: _themeMode,
               onToggleTheme: _toggleTheme,
             ),
@@ -90,6 +99,7 @@ class MainNavigation extends StatefulWidget {
   const MainNavigation({
     required this.session,
     required this.onLogout,
+    required this.onProfileUpdated,
     required this.themeMode,
     required this.onToggleTheme,
     super.key,
@@ -97,6 +107,7 @@ class MainNavigation extends StatefulWidget {
 
   final AuthSession session;
   final Future<void> Function() onLogout;
+  final Future<void> Function(UserModel) onProfileUpdated;
   final ThemeMode themeMode;
   final VoidCallback onToggleTheme;
 
@@ -122,6 +133,7 @@ class _MainNavigationState extends State<MainNavigation> {
       ProfileScreen(
         user: widget.session.user,
         onLogout: widget.onLogout,
+        onUserUpdated: widget.onProfileUpdated,
         themeMode: widget.themeMode,
         onToggleTheme: widget.onToggleTheme,
       ),

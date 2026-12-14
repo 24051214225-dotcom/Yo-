@@ -22,6 +22,8 @@ Akun dari seed lokal: `test@ayo-booking.local` / `AyoDemo#2026`. Ganti atau hapu
 | `GET` | `/health` | Tidak | Cek server dan koneksi MySQL |
 | `POST` | `/api/auth/register` | Tidak | Daftar dengan `name`, `email`, `password`, `phone` |
 | `POST` | `/api/auth/login` | Tidak | Login dengan `email`, `password`; mengembalikan JWT dan profil |
+| `PUT` | `/api/users/:id` | Bearer JWT pemilik akun | Ubah `name` dan `phone`; email tidak dapat diubah |
+| `PUT` | `/api/users/:id/password` | Bearer JWT pemilik akun | Ganti password memakai `old_password` dan `new_password` |
 | `GET` | `/api/categories` | Tidak | Daftar kategori olahraga |
 | `GET` | `/api/fields` | Tidak | Daftar lapangan termasuk `address` dan `image_url`; filter opsional `category_id` dan `search` |
 | `GET` | `/api/fields/:id` | Tidak | Detail lapangan termasuk `address` dan `image_url` |
