@@ -9,6 +9,7 @@ import '../services/api_exception.dart';
 import '../services/booking_service.dart';
 import '../services/invoice_pdf_service.dart';
 import '../services/promo_service.dart';
+import '../utils/app_strings.dart';
 import '../utils/formatters.dart';
 
 class PaymentScreen extends StatefulWidget {
@@ -99,7 +100,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
     final code = _promoController.text.trim().toUpperCase();
     if (code.isEmpty || _validatingPromo || _confirming) {
-      setState(() => _promoError = 'Masukkan kode promo terlebih dahulu.');
+      setState(
+        () => _promoError = tr(
+          context,
+          'Masukkan kode promo terlebih dahulu.',
+          'Enter a promo code first.',
+        ),
+      );
       return;
     }
 
@@ -170,8 +177,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 color: Color(0xFF2E7D32),
                 size: 48,
               ),
-              title: const Text(
-                'Pembayaran Berhasil!',
+              title: Text(
+                tr(context, 'Pembayaran Berhasil!', 'Payment Successful!'),
                 textAlign: TextAlign.center,
               ),
               content: SingleChildScrollView(
@@ -187,21 +194,28 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    _BillRow(label: 'Venue', value: updatedBooking.fieldName),
+                    _BillRow(
+                      label: tr(context, 'Venue', 'Venue'),
+                      value: updatedBooking.fieldName,
+                    ),
                     const SizedBox(height: 8),
                     _BillRow(
-                      label: 'Jadwal',
+                      label: tr(context, 'Jadwal', 'Schedule'),
                       value:
-                          '${formatShortDate(updatedBooking.bookingDate)} · '
+                          '${formatShortDate(updatedBooking.bookingDate, locale: appIntlLocale(context))} · '
                           '${formatTime(updatedBooking.startTime)} - '
                           '${formatTime(updatedBooking.endTime)} '
-                          '(${updatedBooking.durationHours} Jam)',
+                          '(${updatedBooking.durationHours} ${tr(context, 'Jam', 'hours')})',
                     ),
                     if (updatedBooking.promoCode != null &&
                         updatedBooking.discountAmount > 0) ...[
                       const SizedBox(height: 8),
                       _BillRow(
-                        label: 'Hemat promo 15%',
+                        label: tr(
+                          context,
+                          'Hemat promo 15%',
+                          '15% promo savings',
+                        ),
                         value: formatRupiah(updatedBooking.discountAmount),
                         labelColor: const Color(0xFF2E7D32),
                         valueColor: const Color(0xFF2E7D32),
@@ -209,7 +223,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     ],
                     const Divider(height: 24),
                     _BillRow(
-                      label: 'Total Lunas',
+                      label: tr(context, 'Total Lunas', 'Total Paid'),
                       value: formatRupiah(updatedBooking.totalPrice),
                       emphasized: true,
                     ),
@@ -230,7 +244,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   onPressed: generatingInvoice
                       ? null
                       : () => Navigator.pop(dialogContext),
-                  child: const Text('Ke Riwayat / E-Tiket'),
+                  child: Text(
+                    tr(
+                      context,
+                      'Ke Riwayat / E-Tiket',
+                      'Go to Bookings / E-Ticket',
+                    ),
+                  ),
                 ),
                 FilledButton.icon(
                   onPressed: generatingInvoice
@@ -260,7 +280,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.picture_as_pdf),
-                  label: const Text('Lihat & Unduh Invoice PDF'),
+                  label: Text(
+                    tr(
+                      context,
+                      'Lihat & Unduh Invoice PDF',
+                      'View & Download Invoice PDF',
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -286,7 +312,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         : const Color(0xFF2E7D32);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Pembayaran')),
+      appBar: AppBar(title: Text(tr(context, 'Pembayaran', 'Payment'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
@@ -299,32 +325,48 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Rincian tagihan',
+                    tr(context, 'Rincian tagihan', 'Payment summary'),
                     style: Theme.of(context).textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 16),
-                  _BillRow(label: 'Kode booking', value: '#${booking.id}'),
-                  const SizedBox(height: 10),
-                  _BillRow(label: 'Lapangan', value: booking.fieldName),
-                  const SizedBox(height: 10),
                   _BillRow(
-                    label: 'Tanggal',
-                    value: formatShortDate(booking.bookingDate),
+                    label: tr(context, 'Kode booking', 'Booking code'),
+                    value: '#${booking.id}',
                   ),
                   const SizedBox(height: 10),
                   _BillRow(
-                    label: 'Waktu',
+                    label: tr(context, 'Lapangan', 'Field'),
+                    value: booking.fieldName,
+                  ),
+                  const SizedBox(height: 10),
+                  _BillRow(
+                    label: tr(context, 'Tanggal', 'Date'),
+                    value: formatShortDate(
+                      booking.bookingDate,
+                      locale: appIntlLocale(context),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  _BillRow(
+                    label: tr(context, 'Waktu', 'Time'),
                     value:
                         '${formatTime(_startTime)} - ${formatTime(_endTime)} '
-                        '($_duration Jam)',
+                        '($_duration ${tr(context, 'Jam', 'hours')})',
                   ),
                   const Divider(height: 26),
-                  _BillRow(label: 'Harga Awal', value: formatRupiah(_subtotal)),
+                  _BillRow(
+                    label: tr(context, 'Harga Awal', 'Original price'),
+                    value: formatRupiah(_subtotal),
+                  ),
                   if (_appliedPromoCode != null) ...[
                     const SizedBox(height: 10),
                     _BillRow(
-                      label: 'Diskon Promo 15%',
+                      label: tr(
+                        context,
+                        'Diskon Promo 15%',
+                        '15% promo discount',
+                      ),
                       value: '-${formatRupiah(_discountAmount)}',
                       labelColor: discountColor,
                       valueColor: discountColor,
@@ -332,7 +374,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   ],
                   const SizedBox(height: 10),
                   _BillRow(
-                    label: 'Total Bayar Akhir',
+                    label: tr(context, 'Total Bayar Akhir', 'Final total'),
                     value: formatRupiah(_subtotal - _discountAmount),
                     emphasized: true,
                   ),
@@ -348,7 +390,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Punya Kode Promo?',
+                    tr(context, 'Punya Kode Promo?', 'Have a promo code?'),
                     style: Theme.of(context).textTheme.titleSmall
                         ?.copyWith(fontWeight: FontWeight.w800),
                   ),
@@ -376,8 +418,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
                             }
                           },
                           onSubmitted: (_) => _applyPromo(),
-                          decoration: const InputDecoration(
-                            hintText: 'Masukkan kode promo',
+                          decoration: InputDecoration(
+                            hintText: tr(
+                              context,
+                              'Masukkan kode promo',
+                              'Enter promo code',
+                            ),
                             prefixIcon: Icon(Icons.sell_outlined),
                             isDense: true,
                           ),
@@ -397,7 +443,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                                 ),
                               )
                             : Text(
-                                _appliedPromoCode == null ? 'Pakai' : 'Hapus',
+                                _appliedPromoCode == null
+                                    ? tr(context, 'Pakai', 'Apply')
+                                    : tr(context, 'Hapus', 'Remove'),
                               ),
                       ),
                     ],
@@ -409,7 +457,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     children: ['MAINBARENG15', 'MAINBARENG10']
                         .map(
                           (code) => ActionChip(
-                            label: Text('$code • Diskon 15%'),
+                            label: Text(
+                              '$code • ${tr(context, 'Diskon 15%', '15% off')}',
+                            ),
                             onPressed: isPaid || _confirming || _validatingPromo
                                 ? null
                                 : () {
@@ -426,7 +476,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   if (_appliedPromoCode != null) ...[
                     const SizedBox(height: 8),
                     Text(
-                      '$_appliedPromoCode berhasil digunakan.',
+                      tr(
+                        context,
+                        '$_appliedPromoCode berhasil digunakan.',
+                        '$_appliedPromoCode applied successfully.',
+                      ),
                       style: TextStyle(
                         color: discountColor,
                         fontWeight: FontWeight.w700,
@@ -448,7 +502,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           ),
           const SizedBox(height: 20),
           Text(
-            'Pilih metode pembayaran',
+            tr(context, 'Pilih metode pembayaran', 'Choose a payment method'),
             style: Theme.of(context).textTheme.titleMedium
                 ?.copyWith(fontWeight: FontWeight.w800),
           ),
@@ -506,8 +560,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
           ],
           const SizedBox(height: 12),
           Text(
-            'Pembayaran ini adalah simulasi. Tidak ada dana yang ditagihkan; '
-            'konfirmasi akan menandai pembayaran sebagai lunas.',
+            tr(
+              context,
+              'Pembayaran ini adalah simulasi. Tidak ada dana yang ditagihkan; '
+                  'konfirmasi akan menandai pembayaran sebagai lunas.',
+              'This is a simulated payment. No money will be charged; '
+                  'confirmation will mark the booking as paid.',
+            ),
             textAlign: TextAlign.center,
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -543,7 +602,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       color: Theme.of(context).colorScheme.onPrimary,
                     ),
                   )
-                : Text(isPaid ? 'Lihat riwayat booking' : 'Bayar Sekarang'),
+                : Text(
+                    isPaid
+                        ? tr(context, 'Lihat riwayat booking', 'View bookings')
+                        : tr(context, 'Bayar Sekarang', 'Pay now'),
+                  ),
           ),
         ),
       ),
@@ -582,14 +645,24 @@ class _PaymentBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isPaid ? 'Pembayaran lunas' : 'Selesaikan pembayaran',
+                  isPaid
+                      ? tr(context, 'Pembayaran lunas', 'Payment complete')
+                      : tr(
+                          context,
+                          'Selesaikan pembayaran',
+                          'Complete payment',
+                        ),
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   isPaid
-                      ? 'Booking kamu sudah terbayar.'
-                      : 'Batas waktu simulasi: $remainingTime',
+                      ? tr(
+                          context,
+                          'Booking kamu sudah terbayar.',
+                          'Your booking is paid.',
+                        )
+                      : '${tr(context, 'Batas waktu simulasi:', 'Simulation time limit:')} $remainingTime',
                   style: TextStyle(
                     color: isPaid
                         ? Theme.of(context).colorScheme.onPrimaryContainer
@@ -696,12 +769,12 @@ class _PaymentMethodTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      method.name,
+                      _paymentMethodName(context, method.name),
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      method.description,
+                      _paymentMethodDescription(context, method.name),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 11,
@@ -731,8 +804,8 @@ class _QrSimulation extends StatelessWidget {
         padding: const EdgeInsets.all(18),
         child: Column(
           children: [
-            const Text(
-              'Kode QR simulasi',
+            Text(
+              tr(context, 'Kode QR simulasi', 'Simulated QR code'),
               style: TextStyle(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 12),
@@ -754,7 +827,7 @@ class _QrSimulation extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              'QR simulasi — $reference',
+              '${tr(context, 'Simulated QR', 'Simulated QR')} — $reference',
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 11,
@@ -828,8 +901,12 @@ class _VirtualAccount extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Virtual account simulasi',
+            Text(
+              tr(
+                context,
+                'Virtual account simulasi',
+                'Simulated virtual account',
+              ),
               style: TextStyle(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 10),
@@ -862,7 +939,11 @@ class _VirtualAccount extends StatelessWidget {
             ),
             const SizedBox(height: 7),
             Text(
-              'Tidak melakukan transfer sungguhan.',
+              tr(
+                context,
+                'Tidak melakukan transfer sungguhan.',
+                'Do not make a real transfer.',
+              ),
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 12,
@@ -873,4 +954,32 @@ class _VirtualAccount extends StatelessWidget {
       ),
     );
   }
+}
+
+String _paymentMethodName(BuildContext context, String name) {
+  if (name == 'Transfer Bank VA') {
+    return tr(context, 'Transfer Bank VA', 'Bank Transfer');
+  }
+  if (name == 'Bayar di Tempat') {
+    return tr(context, 'Bayar di Tempat', 'Pay at Venue');
+  }
+  return name;
+}
+
+String _paymentMethodDescription(BuildContext context, String name) {
+  if (name == 'QRIS') {
+    return tr(context, 'Pindai kode QR simulasi', 'Scan a simulated QR code');
+  }
+  if (name == 'Transfer Bank VA') {
+    return tr(
+      context,
+      'Transfer ke virtual account simulasi',
+      'Transfer to a simulated virtual account',
+    );
+  }
+  return tr(
+    context,
+    'Selesaikan simulasi pembayaran di venue',
+    'Complete the simulated payment at the venue',
+  );
 }

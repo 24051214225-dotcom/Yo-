@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../services/api_exception.dart';
 import '../services/auth_service.dart';
 import '../models/user_model.dart';
+import '../utils/app_strings.dart';
+import '../widgets/language_toggle_button.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({required this.onAuthenticated, super.key});
@@ -62,7 +64,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Buat akun')),
+      appBar: AppBar(
+        title: Text(tr(context, 'Buat akun', 'Create account')),
+        actions: const [LanguageToggleButton()],
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -78,13 +83,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          'Mulai main hari ini',
+                          tr(
+                            context,
+                            'Mulai main hari ini',
+                            'Start playing today',
+                          ),
                           style: Theme.of(context).textTheme.headlineSmall
                               ?.copyWith(fontWeight: FontWeight.w800),
                         ),
                         const SizedBox(height: 7),
                         Text(
-                          'Daftar untuk pesan lapangan dengan mudah.',
+                          tr(
+                            context,
+                            'Daftar untuk pesan lapangan dengan mudah.',
+                            'Register to book fields with ease.',
+                          ),
                           style: TextStyle(
                             color: Theme.of(context)
                                 .colorScheme
@@ -96,13 +109,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           controller: _nameController,
                           textCapitalization: TextCapitalization.words,
                           autofillHints: const [AutofillHints.name],
-                          decoration: const InputDecoration(
-                            labelText: 'Nama lengkap',
+                          decoration: InputDecoration(
+                            labelText: tr(context, 'Nama lengkap', 'Full name'),
                             prefixIcon: Icon(Icons.person_outline_rounded),
                           ),
                           validator: (value) =>
                               value == null || value.trim().isEmpty
-                              ? 'Nama wajib diisi.'
+                              ? tr(
+                                  context,
+                                  'Nama wajib diisi.',
+                                  'Name is required.',
+                                )
                               : null,
                         ),
                         const SizedBox(height: 14),
@@ -110,13 +127,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
                           autofillHints: const [AutofillHints.email],
-                          decoration: const InputDecoration(
-                            labelText: 'Email',
+                          decoration: InputDecoration(
+                            labelText: tr(context, 'Email', 'Email'),
                             prefixIcon: Icon(Icons.alternate_email_rounded),
                           ),
                           validator: (value) =>
                               value == null || !value.contains('@')
-                              ? 'Masukkan email yang valid.'
+                              ? tr(
+                                  context,
+                                  'Masukkan email yang valid.',
+                                  'Enter a valid email.',
+                                )
                               : null,
                         ),
                         const SizedBox(height: 14),
@@ -124,13 +145,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           controller: _phoneController,
                           keyboardType: TextInputType.phone,
                           autofillHints: const [AutofillHints.telephoneNumber],
-                          decoration: const InputDecoration(
-                            labelText: 'Nomor telepon',
+                          decoration: InputDecoration(
+                            labelText: tr(
+                              context,
+                              'Nomor telepon',
+                              'Phone number',
+                            ),
                             prefixIcon: Icon(Icons.phone_outlined),
                           ),
                           validator: (value) =>
                               value == null || value.trim().isEmpty
-                              ? 'Nomor telepon wajib diisi.'
+                              ? tr(
+                                  context,
+                                  'Nomor telepon wajib diisi.',
+                                  'Phone number is required.',
+                                )
                               : null,
                         ),
                         const SizedBox(height: 14),
@@ -139,7 +168,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           obscureText: _obscurePassword,
                           autofillHints: const [AutofillHints.newPassword],
                           decoration: InputDecoration(
-                            labelText: 'Password (min. 8 karakter)',
+                            labelText: tr(
+                              context,
+                              'Password (min. 8 karakter)',
+                              'Password (min. 8 characters)',
+                            ),
                             prefixIcon: const Icon(Icons.lock_outline_rounded),
                             suffixIcon: IconButton(
                               onPressed: () => setState(
@@ -154,7 +187,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           validator: (value) =>
                               value == null || value.length < 8
-                              ? 'Password minimal 8 karakter.'
+                              ? tr(
+                                  context,
+                                  'Password minimal 8 karakter.',
+                                  'Password must be at least 8 characters.',
+                                )
                               : null,
                         ),
                         const SizedBox(height: 22),
@@ -174,7 +211,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         .onPrimary,
                                   ),
                                 )
-                              : const Text('Daftar'),
+                              : Text(tr(context, 'Daftar', 'Register')),
                         ),
                       ],
                     ),

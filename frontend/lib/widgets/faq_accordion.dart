@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../utils/app_strings.dart';
+
 class FaqAccordion extends StatefulWidget {
   const FaqAccordion({super.key});
 
@@ -8,34 +10,72 @@ class FaqAccordion extends StatefulWidget {
 }
 
 class _FaqAccordionState extends State<FaqAccordion> {
-  static const _items = [
-    (
-      question: 'Berapa harga sewa lapangan futsal di AYO saat ini?',
-      answer: 'Tarif normal mulai Rp100.000/jam di Nisrina Futsal Center dan Rp120.000/jam di Baskhara Futsal Arena.',
-    ),
-    (
-      question: 'Apakah harga sewa lapangan berbeda setiap jam?',
-      answer: 'Ya, pada jam favorit malam hari pukul 18.00–22.00 berlaku tarif Prime Time (+20%) dari harga dasar.',
-    ),
-    (
-      question: 'Bagaimana cara memesan lapangan dan melakukan pembayaran?',
-      answer: 'Pilih venue, tanggal, dan jam main, masukkan kode promo bila ada, lalu selesaikan pembayaran hingga status Lunas.',
-    ),
-    (
-      question: 'Apakah ada kode promo khusus untuk penyewaan lapangan?',
-      answer: 'Gunakan kode MAINBARENG10 untuk diskon 10% (min. transaksi Rp100.000) atau FUTSALHEMAT untuk potongan langsung Rp15.000.',
-    ),
-    (
-      question:
-          'Bagaimana cara menggunakan E-Tiket QR Code saat tiba di venue?',
-      answer: 'Buka menu Riwayat Pesanan pada pesanan berstatus Lunas, tekan "Lihat E-Tiket QR", lalu tunjukkan tiket atau tekan Check-In saat tiba di lapangan.',
-    ),
-  ];
-
   int? expandedIndex;
 
   @override
   Widget build(BuildContext context) {
+    final items = [
+      (
+        question: tr(
+          context,
+          'Berapa harga sewa lapangan futsal di AYO saat ini?',
+          'How much does it cost to rent a futsal field?',
+        ),
+        answer: tr(
+          context,
+          'Tarif normal mulai Rp100.000/jam di Nisrina Futsal Center dan Rp120.000/jam di Baskhara Futsal Arena.',
+          'Standard rates start at Rp100,000/hour at Nisrina Futsal Center and Rp120,000/hour at Baskhara Futsal Arena.',
+        ),
+      ),
+      (
+        question: tr(
+          context,
+          'Apakah harga sewa lapangan berbeda setiap jam?',
+          'Do rental prices vary by time of day?',
+        ),
+        answer: tr(
+          context,
+          'Ya, pada jam favorit malam hari pukul 18.00–22.00 berlaku tarif Prime Time (+20%) dari harga dasar.',
+          'Yes. Prime Time rates (+20%) apply during popular evening hours from 18:00 to 22:00.',
+        ),
+      ),
+      (
+        question: tr(
+          context,
+          'Bagaimana cara memesan lapangan dan melakukan pembayaran?',
+          'How do I book a field and pay?',
+        ),
+        answer: tr(
+          context,
+          'Pilih venue, tanggal, dan jam main, masukkan kode promo bila ada, lalu selesaikan pembayaran hingga status Lunas.',
+          'Choose a venue, date, and time, enter a promo code if you have one, then complete payment.',
+        ),
+      ),
+      (
+        question: tr(
+          context,
+          'Apakah ada kode promo khusus untuk penyewaan lapangan?',
+          'Are there any rental promo codes?',
+        ),
+        answer: tr(
+          context,
+          'Gunakan kode MAINBARENG15 untuk diskon 15%.',
+          'Use code MAINBARENG15 for 15% off.',
+        ),
+      ),
+      (
+        question: tr(
+          context,
+          'Bagaimana cara menggunakan E-Tiket QR Code saat tiba di venue?',
+          'How do I use my QR e-ticket at the venue?',
+        ),
+        answer: tr(
+          context,
+          'Buka menu Riwayat Pesanan pada pesanan berstatus Lunas, tekan "Lihat E-Tiket QR", lalu tunjukkan tiket atau tekan Check-In saat tiba di lapangan.',
+          'Open a paid booking in your booking history, tap "View QR E-Ticket", then show the ticket or tap Check-In when you arrive.',
+        ),
+      ),
+    ];
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
@@ -48,7 +88,11 @@ class _FaqAccordionState extends State<FaqAccordion> {
             const SizedBox(width: 9),
             Expanded(
               child: Text(
-                'Pertanyaan yang Sering Diajukan (FAQ)',
+                tr(
+                  context,
+                  'Pertanyaan yang Sering Diajukan (FAQ)',
+                  'Frequently Asked Questions (FAQ)',
+                ),
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.3,
@@ -58,16 +102,16 @@ class _FaqAccordionState extends State<FaqAccordion> {
           ],
         ),
         const SizedBox(height: 10),
-        for (var index = 0; index < _items.length; index++) ...[
+        for (var index = 0; index < items.length; index++) ...[
           _FaqItem(
-            question: _items[index].question,
-            answer: _items[index].answer,
+            question: items[index].question,
+            answer: items[index].answer,
             isExpanded: expandedIndex == index,
             onTap: () => setState(
               () => expandedIndex = expandedIndex == index ? null : index,
             ),
           ),
-          if (index < _items.length - 1)
+          if (index < items.length - 1)
             Divider(height: 1, color: colorScheme.outlineVariant),
         ],
       ],

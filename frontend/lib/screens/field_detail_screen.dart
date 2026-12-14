@@ -11,6 +11,7 @@ import '../models/payment_method.dart';
 import '../services/api_exception.dart';
 import '../services/booking_service.dart';
 import '../services/field_service.dart';
+import '../utils/app_strings.dart';
 import '../utils/formatters.dart';
 import '../widgets/field_visual.dart';
 import 'payment_screen.dart';
@@ -151,7 +152,7 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
       lastDate: DateUtils.dateOnly(
         DateTime.now().add(const Duration(days: 365)),
       ),
-      helpText: 'Pilih tanggal bermain',
+      helpText: tr(context, 'Pilih tanggal bermain', 'Choose a play date'),
     );
     if (date == null || !mounted) return;
     setState(() {
@@ -168,13 +169,22 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
       await Clipboard.setData(ClipboardData(text: address));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Alamat berhasil disalin.')),
+          SnackBar(
+            content: Text(
+              tr(context, 'Alamat berhasil disalin.', 'Address copied.'),
+            ),
+          ),
         );
       }
     } on PlatformException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Alamat gagal disalin: ${error.message}')),
+          SnackBar(
+            content: Text(
+              '${tr(context, 'Alamat gagal disalin', 'Could not copy address')}: '
+              '${error.message}',
+            ),
+          ),
         );
       }
     }
@@ -194,13 +204,26 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
       );
       if (!launched && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Tidak dapat membuka aplikasi peta.')),
+          SnackBar(
+            content: Text(
+              tr(
+                context,
+                'Tidak dapat membuka aplikasi peta.',
+                'Could not open the maps app.',
+              ),
+            ),
+          ),
         );
       }
     } on PlatformException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Peta gagal dibuka: ${error.message}')),
+          SnackBar(
+            content: Text(
+              '${tr(context, 'Peta gagal dibuka', 'Could not open maps')}: '
+              '${error.message}',
+            ),
+          ),
         );
       }
     }
@@ -261,8 +284,14 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('Pilih slot yang berurutan tanpa melompati jam.'),
+          SnackBar(
+            content: Text(
+              tr(
+                context,
+                'Pilih slot yang berurutan tanpa melompati jam.',
+                'Select consecutive time slots without skipping an hour.',
+              ),
+            ),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -342,13 +371,21 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Pilih metode pembayaran',
+                tr(
+                  context,
+                  'Pilih metode pembayaran',
+                  'Choose a payment method',
+                ),
                 style: Theme.of(context).textTheme.titleLarge
                     ?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
               Text(
-                'Metode dapat diubah lagi pada halaman pembayaran.',
+                tr(
+                  context,
+                  'Metode dapat diubah lagi pada halaman pembayaran.',
+                  'You can change this on the payment screen.',
+                ),
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -361,8 +398,10 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                     method.icon,
                     color: Theme.of(context).colorScheme.primary,
                   ),
-                  title: Text(method.name),
-                  subtitle: Text(method.description),
+                  title: Text(_paymentMethodName(context, method.name)),
+                  subtitle: Text(
+                    _paymentMethodDescription(context, method.name),
+                  ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => Navigator.pop(context, method.name),
                 ),
@@ -386,7 +425,9 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
         : _reviews.fold<int>(0, (total, review) => total + review.rating) /
               _reviews.length;
     return Scaffold(
-      appBar: AppBar(title: const Text('Detail lapangan')),
+      appBar: AppBar(
+        title: Text(tr(context, 'Detail lapangan', 'Field details')),
+      ),
       body: RefreshIndicator(
         onRefresh: _loadAvailability,
         child: ListView(
@@ -435,7 +476,7 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            'Alamat venue',
+                            tr(context, 'Alamat venue', 'Venue address'),
                             style: Theme.of(context).textTheme.titleSmall
                                 ?.copyWith(fontWeight: FontWeight.w800),
                           ),
@@ -456,12 +497,14 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                           TextButton.icon(
                             onPressed: _copyAddress,
                             icon: const Icon(Icons.copy_rounded, size: 17),
-                            label: const Text('Salin alamat'),
+                            label: Text(
+                              tr(context, 'Salin alamat', 'Copy address'),
+                            ),
                           ),
                           TextButton.icon(
                             onPressed: _openAddressInMaps,
                             icon: const Icon(Icons.map_outlined, size: 17),
-                            label: const Text('Buka peta'),
+                            label: Text(tr(context, 'Buka peta', 'Open map')),
                           ),
                         ],
                       ),
@@ -485,7 +528,7 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    'Pilih tanggal',
+                    tr(context, 'Pilih tanggal', 'Choose date'),
                     style: Theme.of(context).textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w800),
                   ),
@@ -494,7 +537,10 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                   onPressed: _chooseDate,
                   icon: const Icon(Icons.calendar_month_rounded, size: 18),
                   label: Text(
-                    DateFormat('d MMM yyyy', 'id_ID').format(_selectedDate),
+                    DateFormat(
+                      'd MMM yyyy',
+                      appIntlLocale(context),
+                    ).format(_selectedDate),
                   ),
                 ),
               ],
@@ -508,7 +554,10 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                   color: Theme.of(context).colorScheme.primary,
                 ),
                 const SizedBox(width: 6),
-                const Text('Tersedia', style: TextStyle(fontSize: 12)),
+                Text(
+                  tr(context, 'Tersedia', 'Available'),
+                  style: const TextStyle(fontSize: 12),
+                ),
                 const SizedBox(width: 14),
                 Icon(
                   Icons.circle,
@@ -516,7 +565,10 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(width: 6),
-                const Text('Sudah dibooking', style: TextStyle(fontSize: 12)),
+                Text(
+                  tr(context, 'Sudah dibooking', 'Booked'),
+                  style: const TextStyle(fontSize: 12),
+                ),
               ],
             ),
             const SizedBox(height: 14),
@@ -528,9 +580,15 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
             else if (_error != null)
               _AvailabilityError(message: _error!, onRetry: _loadAvailability)
             else if (_slots.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 22),
-                child: Text('Tidak ada slot pada tanggal ini.'),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 22),
+                child: Text(
+                  tr(
+                    context,
+                    'Tidak ada slot pada tanggal ini.',
+                    'No slots on this date.',
+                  ),
+                ),
               )
             else
               GridView.builder(
@@ -559,9 +617,9 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                 alignment: Alignment.centerLeft,
                 child: Chip(
                   avatar: const Icon(Icons.bolt_rounded, size: 18),
-                  label: const Text(
-                    'Prime Time (+20%)',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                  label: Text(
+                    tr(context, 'Prime Time (+20%)', 'Prime time (+20%)'),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   backgroundColor: Theme.of(context)
                       .colorScheme
@@ -575,7 +633,7 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
             ],
             const SizedBox(height: 24),
             Text(
-              'Rating & Ulasan',
+              tr(context, 'Rating & Ulasan', 'Ratings & reviews'),
               style: Theme.of(context).textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.w900),
             ),
@@ -592,7 +650,7 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    '· $totalReviews ulasan',
+                    '· $totalReviews ${tr(context, 'ulasan', 'reviews')}',
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -601,7 +659,11 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
               )
             else
               Text(
-                'Belum ada ulasan untuk lapangan ini.',
+                tr(
+                  context,
+                  'Belum ada ulasan untuk lapangan ini.',
+                  'No reviews for this field yet.',
+                ),
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -645,8 +707,12 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                       _selectedSlots.isEmpty ||
                               selectedStartTime == null ||
                               selectedEndTime == null
-                          ? 'Pilih slot jam tersedia'
-                          : '${_selectedSlots.length} Jam '
+                          ? tr(
+                              context,
+                              'Pilih slot jam tersedia',
+                              'Choose available time slots',
+                            )
+                          : '${_selectedSlots.length} ${tr(context, 'Jam', 'hours')} '
                                 '(${formatTime(selectedStartTime)} - '
                                 '${formatTime(selectedEndTime)})',
                       style: TextStyle(
@@ -657,8 +723,8 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                     const SizedBox(height: 3),
                     Text(
                       _selectedSlots.isEmpty
-                          ? 'Total Rp 0'
-                          : 'Total ${formatRupiah(_subtotal)}',
+                          ? tr(context, 'Total Rp 0', 'Total Rp 0')
+                          : '${tr(context, 'Total', 'Total')} ${formatRupiah(_subtotal)}',
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.primary,
                         fontSize: 18,
@@ -687,7 +753,9 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                           color: Theme.of(context).colorScheme.onPrimary,
                         ),
                       )
-                    : const Text('Konfirmasi booking'),
+                    : Text(
+                        tr(context, 'Konfirmasi booking', 'Confirm booking'),
+                      ),
               ),
             ],
           ),
@@ -707,7 +775,7 @@ class _FieldReviewTile extends StatelessWidget {
     final date = DateTime.tryParse(review.createdAt ?? '');
     final dateLabel = date == null
         ? ''
-        : DateFormat('d MMM yyyy', 'id_ID').format(date);
+        : DateFormat('d MMM yyyy', appIntlLocale(context)).format(date);
     final comment = review.comment?.trim() ?? '';
 
     return Card(
@@ -846,7 +914,9 @@ class _SlotTile extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               Text(
-                booked ? 'Terisi' : 'Tersedia',
+                booked
+                    ? tr(context, 'Terisi', 'Booked')
+                    : tr(context, 'Tersedia', 'Available'),
                 style: TextStyle(color: foreground, fontSize: 10),
               ),
             ],
@@ -881,9 +951,40 @@ class _AvailabilityError extends StatelessWidget {
               ),
             ),
           ),
-          TextButton(onPressed: onRetry, child: const Text('Coba lagi')),
+          TextButton(
+            onPressed: onRetry,
+            child: Text(tr(context, 'Coba lagi', 'Try again')),
+          ),
         ],
       ),
     );
   }
+}
+
+String _paymentMethodName(BuildContext context, String name) {
+  if (name == 'Transfer Bank VA') {
+    return tr(context, 'Transfer Bank VA', 'Bank Transfer');
+  }
+  if (name == 'Bayar di Tempat') {
+    return tr(context, 'Bayar di Tempat', 'Pay at Venue');
+  }
+  return name;
+}
+
+String _paymentMethodDescription(BuildContext context, String name) {
+  if (name == 'QRIS') {
+    return tr(context, 'Pindai kode QR simulasi', 'Scan a simulated QR code');
+  }
+  if (name == 'Transfer Bank VA') {
+    return tr(
+      context,
+      'Transfer ke virtual account simulasi',
+      'Transfer to a simulated virtual account',
+    );
+  }
+  return tr(
+    context,
+    'Selesaikan simulasi pembayaran di venue',
+    'Complete the simulated payment at the venue',
+  );
 }

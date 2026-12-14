@@ -8,6 +8,8 @@ import '../models/category_model.dart';
 import '../models/field_model.dart';
 import '../services/api_exception.dart';
 import '../services/field_service.dart';
+import '../utils/app_strings.dart';
+import '../widgets/language_toggle_button.dart';
 import '../utils/formatters.dart';
 import '../widgets/field_visual.dart';
 import 'field_detail_screen.dart';
@@ -145,10 +147,11 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         actions: [
+          const LanguageToggleButton(),
           IconButton(
             tooltip: widget.themeMode == ThemeMode.dark
-                ? 'Aktifkan tema terang'
-                : 'Aktifkan tema gelap',
+                ? tr(context, 'Aktifkan tema terang', 'Switch to light mode')
+                : tr(context, 'Aktifkan tema gelap', 'Switch to dark mode'),
             onPressed: widget.onToggleTheme,
             icon: Icon(
               widget.themeMode == ThemeMode.dark
@@ -157,7 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           IconButton(
-            tooltip: 'Muat ulang',
+            tooltip: tr(context, 'Muat ulang', 'Refresh'),
             onPressed: _loading ? null : _loadInitial,
             icon: const Icon(Icons.refresh_rounded),
           ),
@@ -189,7 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 25),
                 Text(
-                  'Cari lapangan',
+                  tr(context, 'Cari lapangan', 'Search fields'),
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.3,
@@ -201,12 +204,20 @@ class _HomeScreenState extends State<HomeScreen> {
                   onChanged: _onSearchChanged,
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
-                    hintText: 'Cari nama atau lokasi lapangan',
+                    hintText: tr(
+                      context,
+                      'Cari nama atau lokasi lapangan',
+                      'Search field name or location',
+                    ),
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffixIcon: _searchController.text.isEmpty
                         ? null
                         : IconButton(
-                            tooltip: 'Hapus pencarian',
+                            tooltip: tr(
+                              context,
+                              'Hapus pencarian',
+                              'Clear search',
+                            ),
                             onPressed: () {
                               _searchController.clear();
                               _loadFields();
@@ -221,13 +232,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Row(
                     children: [
                       _CategoryChip(
-                        label: 'Semua',
+                        label: tr(context, 'Semua', 'All'),
                         selected: _selectedCategoryId == null,
                         onTap: () => _selectCategory(null),
                       ),
                       ..._categories.map(
                         (category) => _CategoryChip(
-                          label: _categoryDisplayName(category.name),
+                          label: _categoryDisplayName(context, category.name),
                           selected: _selectedCategoryId == category.id,
                           onTap: () => _selectCategory(category.id),
                         ),
@@ -240,7 +251,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Lapangan pilihan',
+                        tr(context, 'Lapangan pilihan', 'Featured fields'),
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w800,
                           letterSpacing: -0.3,
@@ -248,7 +259,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     Text(
-                      '${_fields.length} tersedia',
+                      tr(
+                        context,
+                        '${_fields.length} tersedia',
+                        '${_fields.length} available',
+                      ),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontWeight: FontWeight.w600,
@@ -301,8 +316,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-String _categoryDisplayName(String name) {
-  return name.trim().toLowerCase() == 'minisoccer' ? 'Mini Soccer' : name;
+String _categoryDisplayName(BuildContext context, String name) {
+  if (name.trim().toLowerCase() == 'minisoccer') {
+    return tr(context, 'Mini Soccer', 'Mini Soccer');
+  }
+  return name;
 }
 
 class _WelcomeBanner extends StatefulWidget {
@@ -412,7 +430,7 @@ class _WelcomeBannerState extends State<_WelcomeBanner>
                                 ),
                               ),
                               child: Text(
-                                'WAKTUNYA MAIN',
+                                tr(context, 'WAKTUNYA MAIN', 'TIME TO PLAY'),
                                 style: TextStyle(
                                   color: Theme.of(context)
                                       .colorScheme
@@ -425,7 +443,11 @@ class _WelcomeBannerState extends State<_WelcomeBanner>
                             ),
                             const SizedBox(height: 16),
                             Text(
-                              'Main bareng,\nbooking gampang.',
+                              tr(
+                                context,
+                                'Main bareng,\nbooking gampang.',
+                                'Play together,\nbook easily.',
+                              ),
                               style: Theme.of(context).textTheme.headlineSmall
                                   ?.copyWith(
                                     color: Theme.of(context)
@@ -439,7 +461,11 @@ class _WelcomeBannerState extends State<_WelcomeBanner>
                             ),
                             const SizedBox(height: 9),
                             Text(
-                              'Futsal, padel, dan minisoccer ada di sini.',
+                              tr(
+                                context,
+                                'Futsal, padel, dan minisoccer ada di sini.',
+                                'Futsal, padel, and minisoccer are right here.',
+                              ),
                               style: TextStyle(
                                 color: Theme.of(context).colorScheme.onPrimary
                                     .withValues(alpha: 0.82),
@@ -490,8 +516,12 @@ class _WelcomeBannerState extends State<_WelcomeBanner>
                                           vertical: 12,
                                         ),
                                       ),
-                                      child: const Text(
-                                        'Jelajahi lapangan',
+                                      child: Text(
+                                        tr(
+                                          context,
+                                          'Jelajahi lapangan',
+                                          'Explore fields',
+                                        ),
                                         style: TextStyle(
                                           fontWeight: FontWeight.w800,
                                           letterSpacing: 0.2,
@@ -503,9 +533,13 @@ class _WelcomeBannerState extends State<_WelcomeBanner>
                                 _GooglePlayBadge(
                                   onTap: () {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
+                                      SnackBar(
                                         content: Text(
-                                          'Aplikasi AYO SEWA segera hadir di Google Play!',
+                                          tr(
+                                            context,
+                                            'Aplikasi AYO SEWA segera hadir di Google Play!',
+                                            'AYO SEWA is coming soon to Google Play!',
+                                          ),
                                         ),
                                       ),
                                     );
@@ -897,7 +931,7 @@ class _FieldCard extends StatelessWidget {
               ),
               const SizedBox(height: 7),
               Text(
-                '${formatRupiah(field.pricePerHour)} / jam',
+                '${formatRupiah(field.pricePerHour)} ${tr(context, '/ jam', '/ hour')}',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.primary,
                   fontWeight: FontWeight.w800,
@@ -934,7 +968,9 @@ class _FieldRatingBadge extends StatelessWidget {
           const Icon(Icons.star_rounded, color: Colors.amber, size: 15),
           const SizedBox(width: 2),
           Text(
-            totalReviews == 0 ? 'Baru' : averageRating.toStringAsFixed(1),
+            totalReviews == 0
+                ? tr(context, 'Baru', 'New')
+                : averageRating.toStringAsFixed(1),
             style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
           ),
           if (totalReviews > 0) ...[
@@ -968,13 +1004,17 @@ class _EmptyFields extends StatelessWidget {
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
           const SizedBox(height: 12),
-          const Text(
-            'Lapangan tidak ditemukan',
+          Text(
+            tr(context, 'Lapangan tidak ditemukan', 'No fields found'),
             style: TextStyle(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 5),
           Text(
-            'Coba ubah kategori atau kata kunci.',
+            tr(
+              context,
+              'Coba ubah kategori atau kata kunci.',
+              'Try changing the category or search terms.',
+            ),
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -1015,7 +1055,10 @@ class _InlineError extends StatelessWidget {
               ),
             ),
           ),
-          TextButton(onPressed: onRetry, child: const Text('Coba lagi')),
+          TextButton(
+            onPressed: onRetry,
+            child: Text(tr(context, 'Coba lagi', 'Try again')),
+          ),
         ],
       ),
     );

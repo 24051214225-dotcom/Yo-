@@ -5,16 +5,16 @@ final _rupiah = NumberFormat.currency(
   symbol: 'Rp ',
   decimalDigits: 0,
 );
-final _date = DateFormat('EEEE, d MMMM yyyy', 'id_ID');
-final _shortDate = DateFormat('d MMM yyyy', 'id_ID');
-
 String formatRupiah(int amount) => _rupiah.format(amount);
 
-String formatDate(DateTime date) => _date.format(date);
+String formatDate(DateTime date, {String locale = 'id_ID'}) =>
+    DateFormat('EEEE, d MMMM yyyy', locale).format(date);
 
-String formatShortDate(String date) {
+String formatShortDate(String date, {String locale = 'id_ID'}) {
   final parsed = DateTime.tryParse(date);
-  return parsed == null ? date : _shortDate.format(parsed);
+  return parsed == null
+      ? date
+      : DateFormat('d MMM yyyy', locale).format(parsed);
 }
 
 String formatTime(String time) {

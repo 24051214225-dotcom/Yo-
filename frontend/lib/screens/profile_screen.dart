@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/user_model.dart';
+import '../utils/app_strings.dart';
 import '../services/api_exception.dart';
 import '../services/user_service.dart';
 import '../widgets/faq_accordion.dart';
@@ -32,7 +33,7 @@ class ProfileScreen extends StatelessWidget {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Edit Profil'),
+          title: Text(tr(context, 'Edit Profil', 'Edit profile')),
           content: SizedBox(
             width: 420,
             child: Form(
@@ -44,36 +45,52 @@ class ProfileScreen extends StatelessWidget {
                     TextFormField(
                       controller: nameController,
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Nama Lengkap',
+                      decoration: InputDecoration(
+                        labelText: tr(context, 'Nama Lengkap', 'Full name'),
                         prefixIcon: Icon(Icons.person_outline_rounded),
                       ),
                       validator: (value) =>
                           value == null || value.trim().isEmpty
-                          ? 'Nama lengkap wajib diisi.'
+                          ? tr(
+                              context,
+                              'Nama lengkap wajib diisi.',
+                              'Full name is required.',
+                            )
                           : null,
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: phoneController,
                       keyboardType: TextInputType.phone,
-                      decoration: const InputDecoration(
-                        labelText: 'Nomor WhatsApp / HP',
+                      decoration: InputDecoration(
+                        labelText: tr(
+                          context,
+                          'Nomor WhatsApp / HP',
+                          'WhatsApp / phone number',
+                        ),
                         prefixIcon: Icon(Icons.phone_outlined),
                       ),
                       validator: (value) =>
                           value == null || value.trim().isEmpty
-                          ? 'Nomor WhatsApp / HP wajib diisi.'
+                          ? tr(
+                              context,
+                              'Nomor WhatsApp / HP wajib diisi.',
+                              'Phone number is required.',
+                            )
                           : value.trim().length > 20
-                          ? 'Maksimal 20 karakter.'
+                          ? tr(
+                              context,
+                              'Maksimal 20 karakter.',
+                              'Maximum 20 characters.',
+                            )
                           : null,
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
                       initialValue: user.email,
                       readOnly: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Email',
+                      decoration: InputDecoration(
+                        labelText: tr(context, 'Email', 'Email'),
                         prefixIcon: Icon(Icons.email_outlined),
                         suffixIcon: Icon(Icons.lock_outline_rounded),
                       ),
@@ -98,7 +115,7 @@ class ProfileScreen extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: saving ? null : () => Navigator.pop(dialogContext),
-              child: const Text('Batal'),
+              child: Text(tr(context, 'Batal', 'Cancel')),
             ),
             FilledButton(
               onPressed: saving
@@ -137,7 +154,7 @@ class ProfileScreen extends StatelessWidget {
                       dimension: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Simpan Perubahan'),
+                  : Text(tr(context, 'Simpan Perubahan', 'Save changes')),
             ),
           ],
         ),
@@ -150,7 +167,11 @@ class ProfileScreen extends StatelessWidget {
     await onUserUpdated(updatedUser);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profil berhasil diperbarui')),
+        SnackBar(
+          content: Text(
+            tr(context, 'Profil berhasil diperbarui', 'Profile updated'),
+          ),
+        ),
       );
     }
   }
@@ -170,7 +191,7 @@ class ProfileScreen extends StatelessWidget {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Ganti Password'),
+          title: Text(tr(context, 'Ganti Password', 'Change password')),
           content: SizedBox(
             width: 420,
             child: Form(
@@ -181,37 +202,53 @@ class ProfileScreen extends StatelessWidget {
                   children: [
                     _PasswordInput(
                       controller: oldPasswordController,
-                      label: 'Password Lama',
+                      label: tr(context, 'Password Lama', 'Current password'),
                       obscureText: !showOldPassword,
                       onToggleVisibility: () => setDialogState(
                         () => showOldPassword = !showOldPassword,
                       ),
                       validator: (value) => value == null || value.isEmpty
-                          ? 'Password lama wajib diisi.'
+                          ? tr(
+                              context,
+                              'Password lama wajib diisi.',
+                              'Current password is required.',
+                            )
                           : null,
                     ),
                     const SizedBox(height: 12),
                     _PasswordInput(
                       controller: newPasswordController,
-                      label: 'Password Baru',
+                      label: tr(context, 'Password Baru', 'New password'),
                       obscureText: !showNewPassword,
                       onToggleVisibility: () => setDialogState(
                         () => showNewPassword = !showNewPassword,
                       ),
                       validator: (value) => value == null || value.length < 6
-                          ? 'Password baru minimal 6 karakter.'
+                          ? tr(
+                              context,
+                              'Password baru minimal 6 karakter.',
+                              'New password must be at least 6 characters.',
+                            )
                           : null,
                     ),
                     const SizedBox(height: 12),
                     _PasswordInput(
                       controller: confirmationController,
-                      label: 'Konfirmasi Password Baru',
+                      label: tr(
+                        context,
+                        'Konfirmasi Password Baru',
+                        'Confirm new password',
+                      ),
                       obscureText: !showConfirmation,
                       onToggleVisibility: () => setDialogState(
                         () => showConfirmation = !showConfirmation,
                       ),
                       validator: (value) => value != newPasswordController.text
-                          ? 'Konfirmasi password tidak cocok.'
+                          ? tr(
+                              context,
+                              'Konfirmasi password tidak cocok.',
+                              'Passwords do not match.',
+                            )
                           : null,
                     ),
                     if (error != null) ...[
@@ -234,7 +271,7 @@ class ProfileScreen extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: saving ? null : () => Navigator.pop(dialogContext),
-              child: const Text('Batal'),
+              child: Text(tr(context, 'Batal', 'Cancel')),
             ),
             FilledButton(
               onPressed: saving
@@ -273,7 +310,7 @@ class ProfileScreen extends StatelessWidget {
                       dimension: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Ubah Password'),
+                  : Text(tr(context, 'Ubah Password', 'Update password')),
             ),
           ],
         ),
@@ -284,9 +321,13 @@ class ProfileScreen extends StatelessWidget {
     confirmationController.dispose();
 
     if (changed == true && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Password berhasil diubah')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            tr(context, 'Password berhasil diubah', 'Password updated'),
+          ),
+        ),
+      );
     }
   }
 
@@ -294,16 +335,22 @@ class ProfileScreen extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Keluar dari akun?'),
-        content: const Text('Kamu perlu masuk kembali untuk melihat booking.'),
+        title: Text(tr(context, 'Keluar dari akun?', 'Log out?')),
+        content: Text(
+          tr(
+            context,
+            'Kamu perlu masuk kembali untuk melihat booking.',
+            'You will need to sign in again to view your bookings.',
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
+            child: Text(tr(context, 'Batal', 'Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Keluar'),
+            child: Text(tr(context, 'Keluar', 'Log out')),
           ),
         ],
       ),
@@ -323,15 +370,15 @@ class ProfileScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Profil',
-          style: TextStyle(fontWeight: FontWeight.w800),
+        title: Text(
+          tr(context, 'Profil', 'Profile'),
+          style: const TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
           IconButton(
             tooltip: themeMode == ThemeMode.dark
-                ? 'Aktifkan tema terang'
-                : 'Aktifkan tema gelap',
+                ? tr(context, 'Aktifkan tema terang', 'Switch to light mode')
+                : tr(context, 'Aktifkan tema gelap', 'Switch to dark mode'),
             onPressed: onToggleTheme,
             icon: Icon(
               themeMode == ThemeMode.dark
@@ -399,8 +446,14 @@ class ProfileScreen extends StatelessWidget {
                     Icons.edit_outlined,
                     color: Theme.of(context).colorScheme.primary,
                   ),
-                  title: const Text('Edit Profil'),
-                  subtitle: const Text('Ubah nama dan nomor WhatsApp / HP'),
+                  title: Text(tr(context, 'Edit Profil', 'Edit profile')),
+                  subtitle: Text(
+                    tr(
+                      context,
+                      'Ubah nama dan nomor WhatsApp / HP',
+                      'Update your name and phone number',
+                    ),
+                  ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => _editProfile(context),
                 ),
@@ -410,8 +463,14 @@ class ProfileScreen extends StatelessWidget {
                     Icons.lock_reset_rounded,
                     color: Theme.of(context).colorScheme.primary,
                   ),
-                  title: const Text('Ganti Password'),
-                  subtitle: const Text('Perbarui password akun'),
+                  title: Text(tr(context, 'Ganti Password', 'Change password')),
+                  subtitle: Text(
+                    tr(
+                      context,
+                      'Perbarui password akun',
+                      'Update your account password',
+                    ),
+                  ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => _changePassword(context),
                 ),
@@ -424,14 +483,14 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 _ProfileRow(
                   icon: Icons.sports_tennis_rounded,
-                  label: 'Olahraga tersedia',
+                  label: tr(context, 'Olahraga tersedia', 'Available sports'),
                   value: 'Futsal, Padel, Mini Soccer',
                 ),
                 const Divider(height: 1, indent: 18, endIndent: 18),
                 _ProfileRow(
                   icon: Icons.verified_user_outlined,
-                  label: 'Akun',
-                  value: 'Aktif',
+                  label: tr(context, 'Akun', 'Account'),
+                  value: tr(context, 'Aktif', 'Active'),
                 ),
               ],
             ),
@@ -442,7 +501,7 @@ class ProfileScreen extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: () => _confirmLogout(context),
             icon: const Icon(Icons.logout_rounded),
-            label: const Text('Keluar dari akun'),
+            label: Text(tr(context, 'Keluar dari akun', 'Log out')),
             style: OutlinedButton.styleFrom(
               foregroundColor: Theme.of(context).colorScheme.error,
               side: BorderSide(
@@ -455,7 +514,11 @@ class ProfileScreen extends StatelessWidget {
           const SizedBox(height: 20),
           Center(
             child: Text(
-              'AYO SEWA • Main lebih mudah',
+              tr(
+                context,
+                'AYO SEWA • Main lebih mudah',
+                'AYO SEWA • Play with ease',
+              ),
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
                 letterSpacing: 0.5,
@@ -494,7 +557,9 @@ class _PasswordInput extends StatelessWidget {
         labelText: label,
         prefixIcon: const Icon(Icons.lock_outline_rounded),
         suffixIcon: IconButton(
-          tooltip: obscureText ? 'Tampilkan password' : 'Sembunyikan password',
+          tooltip: obscureText
+              ? tr(context, 'Tampilkan password', 'Show password')
+              : tr(context, 'Sembunyikan password', 'Hide password'),
           onPressed: onToggleVisibility,
           icon: Icon(
             obscureText

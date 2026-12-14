@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../models/user_model.dart';
 import '../services/api_exception.dart';
 import '../services/auth_service.dart';
+import '../utils/app_strings.dart';
+import '../widgets/language_toggle_button.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -72,6 +74,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(actions: const [LanguageToggleButton()]),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -84,7 +87,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const _AuthBrand(),
                   const SizedBox(height: 28),
                   Text(
-                    'Selamat datang kembali',
+                    tr(context, 'Selamat datang kembali', 'Welcome back'),
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.6,
@@ -92,7 +95,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 7),
                   Text(
-                    'Masuk dan temukan lapangan favoritmu.',
+                    tr(
+                      context,
+                      'Masuk dan temukan lapangan favoritmu.',
+                      'Sign in and find your favorite field.',
+                    ),
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -110,13 +117,17 @@ class _LoginScreenState extends State<LoginScreen> {
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
                               autofillHints: const [AutofillHints.email],
-                              decoration: const InputDecoration(
-                                labelText: 'Email',
+                              decoration: InputDecoration(
+                                labelText: tr(context, 'Email', 'Email'),
                                 prefixIcon: Icon(Icons.alternate_email_rounded),
                               ),
                               validator: (value) =>
                                   value == null || !value.contains('@')
-                                  ? 'Masukkan email yang valid.'
+                                  ? tr(
+                                      context,
+                                      'Masukkan email yang valid.',
+                                      'Enter a valid email.',
+                                    )
                                   : null,
                             ),
                             const SizedBox(height: 14),
@@ -125,7 +136,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               obscureText: _obscurePassword,
                               autofillHints: const [AutofillHints.password],
                               decoration: InputDecoration(
-                                labelText: 'Password',
+                                labelText: tr(context, 'Password', 'Password'),
                                 prefixIcon: const Icon(
                                   Icons.lock_outline_rounded,
                                 ),
@@ -142,7 +153,11 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                               validator: (value) =>
                                   value == null || value.isEmpty
-                                  ? 'Password wajib diisi.'
+                                  ? tr(
+                                      context,
+                                      'Password wajib diisi.',
+                                      'Password is required.',
+                                    )
                                   : null,
                               onFieldSubmitted: (_) => _login(),
                             ),
@@ -163,22 +178,26 @@ class _LoginScreenState extends State<LoginScreen> {
                                             .onPrimary,
                                       ),
                                     )
-                                  : const Text('Masuk'),
+                                  : Text(tr(context, 'Masuk', 'Sign in')),
                             ),
                             const SizedBox(height: 12),
                             OutlinedButton.icon(
                               onPressed: _fillDemoAccount,
                               icon: const Icon(Icons.bolt_rounded, size: 19),
-                              label: const Text('Isi akun demo'),
+                              label: Text(
+                                tr(
+                                  context,
+                                  'Isi akun demo',
+                                  'Use demo account',
+                                ),
+                              ),
                               style: OutlinedButton.styleFrom(
                                 minimumSize: const Size.fromHeight(48),
                                 foregroundColor: Theme.of(context)
                                     .colorScheme
                                     .primary,
                                 side: BorderSide(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .primary
+                                  color: Theme.of(context).colorScheme.primary
                                       .withValues(alpha: 0.55),
                                 ),
                               ),
@@ -192,10 +211,18 @@ class _LoginScreenState extends State<LoginScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Text('Belum punya akun?'),
+                      Text(
+                        tr(
+                          context,
+                          'Belum punya akun?',
+                          'Don’t have an account?',
+                        ),
+                      ),
                       TextButton(
                         onPressed: _openRegister,
-                        child: const Text('Daftar sekarang'),
+                        child: Text(
+                          tr(context, 'Daftar sekarang', 'Register now'),
+                        ),
                       ),
                     ],
                   ),
@@ -239,12 +266,11 @@ class _AuthBrand extends StatelessWidget {
                   ?.copyWith(fontWeight: FontWeight.w900, letterSpacing: 1.1),
             ),
             Text(
-              'BOOK YOUR GAME',
-              style: Theme.of(context).textTheme.labelSmall
-                  ?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    letterSpacing: 1.7,
-                  ),
+              tr(context, 'PESAN LAPANGANMU', 'BOOK YOUR GAME'),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                letterSpacing: 1.7,
+              ),
             ),
           ],
         ),

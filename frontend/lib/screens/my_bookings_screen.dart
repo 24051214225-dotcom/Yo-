@@ -10,6 +10,7 @@ import '../services/booking_service.dart';
 import '../services/field_service.dart';
 import '../services/invoice_pdf_service.dart';
 import '../utils/booking_cancellation.dart';
+import '../utils/app_strings.dart';
 import '../utils/formatters.dart';
 import '../widgets/field_visual.dart';
 import 'payment_screen.dart';
@@ -99,7 +100,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Invoice PDF gagal dibuka: $error'),
+            content: Text(
+              '${tr(context, 'Invoice PDF gagal dibuka', 'Could not open invoice PDF')}: $error',
+            ),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -113,22 +116,27 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Batalkan Pesanan?'),
-        content: const Text(
-          'Apakah Anda yakin ingin membatalkan pesanan ini? '
-          'Slot jam akan dibuka kembali.',
+        title: Text(tr(context, 'Batalkan Pesanan?', 'Cancel booking?')),
+        content: Text(
+          tr(
+            context,
+            'Apakah Anda yakin ingin membatalkan pesanan ini? '
+                'Slot jam akan dibuka kembali.',
+            'Are you sure you want to cancel this booking? '
+                'The time slots will become available again.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Kembali'),
+            child: Text(tr(context, 'Kembali', 'Go back')),
           ),
           OutlinedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
             style: OutlinedButton.styleFrom(
               foregroundColor: Theme.of(dialogContext).colorScheme.error,
             ),
-            child: const Text('Batalkan Pesanan'),
+            child: Text(tr(context, 'Batalkan Pesanan', 'Cancel booking')),
           ),
         ],
       ),
@@ -140,7 +148,11 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       await _bookingService.cancelBooking(booking.id);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Pesanan berhasil dibatalkan.')),
+        SnackBar(
+          content: Text(
+            tr(context, 'Pesanan berhasil dibatalkan.', 'Booking cancelled.'),
+          ),
+        ),
       );
       await _loadBookings();
     } on ApiException catch (error) {
@@ -165,7 +177,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Beri Ulasan'),
+          title: Text(tr(context, 'Beri Ulasan', 'Write a review')),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -177,8 +189,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
-                'Penilaian',
+              Text(
+                tr(context, 'Penilaian', 'Rating'),
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
@@ -187,7 +199,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                 children: List.generate(
                   5,
                   (index) => IconButton(
-                    tooltip: '${index + 1} bintang',
+                    tooltip: '${index + 1} ${tr(context, 'bintang', 'stars')}',
                     visualDensity: VisualDensity.compact,
                     onPressed: () =>
                         setDialogState(() => selectedRating = index + 1),
@@ -206,9 +218,17 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                 maxLines: 3,
                 maxLength: 500,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Komentar (opsional)',
-                  hintText: 'Ceritakan pengalaman bermainmu',
+                decoration: InputDecoration(
+                  labelText: tr(
+                    context,
+                    'Komentar (opsional)',
+                    'Comment (optional)',
+                  ),
+                  hintText: tr(
+                    context,
+                    'Ceritakan pengalaman bermainmu',
+                    'Share your playing experience',
+                  ),
                   alignLabelWithHint: true,
                 ),
               ),
@@ -217,14 +237,14 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Batal'),
+              child: Text(tr(context, 'Batal', 'Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(
                 dialogContext,
                 _ReviewDraft(selectedRating, controller.text.trim()),
               ),
-              child: const Text('Kirim Ulasan'),
+              child: Text(tr(context, 'Kirim Ulasan', 'Submit review')),
             ),
           ],
         ),
@@ -236,7 +256,15 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     final userName = booking.userName?.trim();
     if (userName == null || userName.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profil pengguna tidak tersedia.')),
+        SnackBar(
+          content: Text(
+            tr(
+              context,
+              'Profil pengguna tidak tersedia.',
+              'User profile is unavailable.',
+            ),
+          ),
+        ),
       );
       return;
     }
@@ -253,8 +281,14 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       if (!mounted) return;
       setState(() => _reviewedBookingIds.add(booking.id));
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Terima kasih, ulasanmu berhasil dikirim.'),
+        SnackBar(
+          content: Text(
+            tr(
+              context,
+              'Terima kasih, ulasanmu berhasil dikirim.',
+              'Thanks, your review was submitted.',
+            ),
+          ),
         ),
       );
     } on ApiException catch (error) {
@@ -317,8 +351,12 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'E-TIKET AYO SEWA',
+                              Text(
+                                tr(
+                                  context,
+                                  'E-TIKET AYO SEWA',
+                                  'AYO SEWA E-TICKET',
+                                ),
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w900,
@@ -380,32 +418,32 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                         ),
                         const SizedBox(height: 15),
                         _TicketDetailRow(
-                          label: 'Tanggal',
+                          label: tr(context, 'Tanggal', 'Date'),
                           value: _formatTicketDate(ticket.bookingDate),
                         ),
                         const SizedBox(height: 7),
                         _TicketDetailRow(
-                          label: 'Waktu',
+                          label: tr(context, 'Waktu', 'Time'),
                           value:
                               '${formatTime(ticket.startTime)} - '
                               '${formatTime(ticket.endTime)} '
-                              '(${ticket.durationHours} Jam)',
+                              '(${ticket.durationHours} ${tr(context, 'Jam', 'hours')})',
                         ),
                         if (ticket.promoCode != null) ...[
                           const SizedBox(height: 7),
                           _TicketDetailRow(
-                            label: 'Kode promo',
+                            label: tr(context, 'Kode promo', 'Promo code'),
                             value: ticket.promoCode!,
                           ),
                           const SizedBox(height: 7),
                           _TicketDetailRow(
-                            label: 'Diskon 15%',
+                            label: tr(context, 'Diskon 15%', '15% discount'),
                             value: '-${formatRupiah(ticket.discountAmount)}',
                           ),
                         ],
                         const SizedBox(height: 7),
                         _TicketDetailRow(
-                          label: 'Total dibayar',
+                          label: tr(context, 'Total dibayar', 'Total paid'),
                           value: formatRupiah(ticket.totalPrice),
                         ),
                         const SizedBox(height: 14),
@@ -423,10 +461,22 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                           ),
                           child: Text(
                             isCompleted
-                                ? 'SELESAI / SUDAH CHECK-IN'
+                                ? tr(
+                                    context,
+                                    'SELESAI / SUDAH CHECK-IN',
+                                    'COMPLETED / CHECKED IN',
+                                  )
                                 : isCancelled
-                                ? 'STATUS TIKET: DIBATALKAN'
-                                : 'STATUS TIKET: LUNAS',
+                                ? tr(
+                                    context,
+                                    'STATUS TIKET: DIBATALKAN',
+                                    'TICKET STATUS: CANCELLED',
+                                  )
+                                : tr(
+                                    context,
+                                    'STATUS TIKET: LUNAS',
+                                    'TICKET STATUS: PAID',
+                                  ),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: isCompleted || isCancelled
@@ -440,7 +490,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                         if (ticket.checkedInAt != null) ...[
                           const SizedBox(height: 9),
                           Text(
-                            'Waktu check-in: ${ticket.checkedInAt}',
+                            '${tr(context, 'Waktu check-in:', 'Check-in time:')} ${ticket.checkedInAt}',
                             style: TextStyle(
                               color: colorScheme.onSurfaceVariant,
                               fontSize: 12,
@@ -503,11 +553,17 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.how_to_reg_rounded),
-                  label: const Text('Simulasikan Check-In di Venue'),
+                  label: Text(
+                    tr(
+                      context,
+                      'Simulasikan Check-In di Venue',
+                      'Simulate venue check-in',
+                    ),
+                  ),
                 ),
               TextButton(
                 onPressed: isCheckingIn ? null : () => Navigator.pop(context),
-                child: const Text('Tutup'),
+                child: Text(tr(context, 'Tutup', 'Close')),
               ),
             ],
           );
@@ -520,20 +576,20 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     final date = DateTime.tryParse(value);
     return date == null
         ? value
-        : DateFormat('EEEE, d MMMM yyyy', 'id_ID').format(date);
+        : DateFormat('EEEE, d MMMM yyyy', appIntlLocale(context)).format(date);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Riwayat booking',
-          style: TextStyle(fontWeight: FontWeight.w800),
+        title: Text(
+          tr(context, 'Riwayat booking', 'Booking history'),
+          style: const TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
           IconButton(
-            tooltip: 'Muat ulang',
+            tooltip: tr(context, 'Muat ulang', 'Refresh'),
             onPressed: _loading ? null : _loadInitial,
             icon: const Icon(Icons.refresh_rounded),
           ),
@@ -547,7 +603,11 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           children: [
             Text(
-              'Semua permainanmu, tersimpan rapi.',
+              tr(
+                context,
+                'Semua permainanmu, tersimpan rapi.',
+                'All your games, neatly organized.',
+              ),
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -558,13 +618,15 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
               child: Row(
                 children: [
                   _HistoryFilter(
-                    label: 'Semua',
+                    label: tr(context, 'Semua', 'All'),
                     selected: _selectedCategoryId == null,
                     onTap: () => _selectCategory(null),
                   ),
                   ..._categories.map(
                     (category) => _HistoryFilter(
-                      label: category.name,
+                      label: category.name.toLowerCase() == 'minisoccer'
+                          ? tr(context, 'Mini Soccer', 'Mini Soccer')
+                          : category.name,
                       selected: _selectedCategoryId == category.id,
                       onTap: () => _selectCategory(category.id),
                     ),
@@ -722,7 +784,12 @@ class _BookingCard extends StatelessWidget {
         booking.status != 'cancelled' &&
         booking.status != 'completed' &&
         !canCancel;
-    final displayStatus = isPending ? 'pending' : booking.status;
+    final displayStatus =
+        isPaid && booking.status != 'completed' && booking.status != 'cancelled'
+        ? 'paid'
+        : isPending
+        ? 'pending'
+        : booking.status;
     final statusColor = switch (displayStatus) {
       'confirmed' => colorScheme.primary,
       'cancelled' => colorScheme.error,
@@ -730,11 +797,12 @@ class _BookingCard extends StatelessWidget {
       _ => colorScheme.secondary,
     };
     final statusLabel = switch (displayStatus) {
-      'confirmed' => 'Dikonfirmasi',
-      'pending' => 'Menunggu',
-      'cancelled' => 'Dibatalkan',
-      'completed' => 'Selesai',
-      _ => 'Menunggu',
+      'confirmed' => tr(context, 'Dikonfirmasi', 'Confirmed'),
+      'paid' => tr(context, 'Lunas', 'Paid'),
+      'pending' => tr(context, 'Menunggu Pembayaran', 'Awaiting payment'),
+      'cancelled' => tr(context, 'Dibatalkan', 'Cancelled'),
+      'completed' => tr(context, 'Selesai', 'Completed'),
+      _ => tr(context, 'Menunggu Pembayaran', 'Awaiting payment'),
     };
 
     return Card(
@@ -789,7 +857,8 @@ class _BookingCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '${booking.categoryName}  •  ${_formatBookingDate(booking.bookingDate)}',
+                    '${booking.categoryName}  •  '
+                    '${_formatBookingDate(context, booking.bookingDate)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -809,7 +878,7 @@ class _BookingCard extends StatelessWidget {
                       Text(
                         '${formatTime(booking.startTime)} - '
                         '${formatTime(booking.endTime)} '
-                        '(${booking.durationHours} Jam)',
+                        '(${booking.durationHours} ${tr(context, 'Jam', 'hours')})',
                         style: TextStyle(
                           color: colorScheme.onSurfaceVariant,
                           fontSize: 12,
@@ -865,7 +934,7 @@ class _BookingCard extends StatelessWidget {
                                       strokeWidth: 2,
                                     ),
                                   )
-                                : const Text('Batalkan'),
+                                : Text(tr(context, 'Batalkan', 'Cancel')),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -876,7 +945,9 @@ class _BookingCard extends StatelessWidget {
                               backgroundColor: Colors.deepOrange,
                               foregroundColor: Colors.white,
                             ),
-                            child: const Text('Bayar Sekarang'),
+                            child: Text(
+                              tr(context, 'Bayar Sekarang', 'Pay now'),
+                            ),
                           ),
                         ),
                       ],
@@ -912,7 +983,13 @@ class _BookingCard extends StatelessWidget {
                                             strokeWidth: 2,
                                           ),
                                         )
-                                      : const Text('Batalkan Pesanan'),
+                                      : Text(
+                                          tr(
+                                            context,
+                                            'Batalkan Pesanan',
+                                            'Cancel booking',
+                                          ),
+                                        ),
                                 ),
                               if (canReview && hasReview)
                                 TextButton.icon(
@@ -922,7 +999,9 @@ class _BookingCard extends StatelessWidget {
                                     size: 17,
                                     color: Colors.amber,
                                   ),
-                                  label: const Text('Sudah Diulas'),
+                                  label: Text(
+                                    tr(context, 'Sudah Diulas', 'Reviewed'),
+                                  ),
                                   style: TextButton.styleFrom(
                                     visualDensity: VisualDensity.compact,
                                   ),
@@ -941,7 +1020,13 @@ class _BookingCard extends StatelessWidget {
                                           Icons.rate_review_outlined,
                                           size: 17,
                                         ),
-                                  label: const Text('Beri Ulasan'),
+                                  label: Text(
+                                    tr(
+                                      context,
+                                      'Beri Ulasan',
+                                      'Write a review',
+                                    ),
+                                  ),
                                   style: TextButton.styleFrom(
                                     foregroundColor: colorScheme.primary,
                                     visualDensity: VisualDensity.compact,
@@ -954,7 +1039,9 @@ class _BookingCard extends StatelessWidget {
                                     Icons.picture_as_pdf_outlined,
                                     size: 17,
                                   ),
-                                  label: const Text('Invoice PDF'),
+                                  label: Text(
+                                    tr(context, 'Invoice PDF', 'Invoice PDF'),
+                                  ),
                                   style: TextButton.styleFrom(
                                     foregroundColor: colorScheme.primary,
                                     visualDensity: VisualDensity.compact,
@@ -967,7 +1054,13 @@ class _BookingCard extends StatelessWidget {
                                     Icons.qr_code_2_rounded,
                                     size: 17,
                                   ),
-                                  label: const Text('Lihat E-Tiket QR'),
+                                  label: Text(
+                                    tr(
+                                      context,
+                                      'Lihat E-Tiket QR',
+                                      'View QR e-ticket',
+                                    ),
+                                  ),
                                   style: TextButton.styleFrom(
                                     foregroundColor: colorScheme.primary,
                                     visualDensity: VisualDensity.compact,
@@ -980,7 +1073,9 @@ class _BookingCard extends StatelessWidget {
                                     Icons.payments_outlined,
                                     size: 17,
                                   ),
-                                  label: const Text('Bayar Sekarang'),
+                                  label: Text(
+                                    tr(context, 'Bayar Sekarang', 'Pay now'),
+                                  ),
                                   style: TextButton.styleFrom(
                                     foregroundColor: colorScheme.primary,
                                     visualDensity: VisualDensity.compact,
@@ -992,7 +1087,11 @@ class _BookingCard extends StatelessWidget {
                         if (cancellationWindowClosed) ...[
                           const SizedBox(height: 4),
                           Text(
-                            'Batas pembatalan H-12 jam telah lewat',
+                            tr(
+                              context,
+                              'Batas pembatalan H-12 jam telah lewat',
+                              'The 12-hour cancellation deadline has passed',
+                            ),
                             style: TextStyle(
                               color: colorScheme.onSurfaceVariant,
                               fontSize: 11,
@@ -1011,11 +1110,11 @@ class _BookingCard extends StatelessWidget {
     );
   }
 
-  String _formatBookingDate(String value) {
+  String _formatBookingDate(BuildContext context, String value) {
     final date = DateTime.tryParse(value);
     return date == null
         ? value
-        : DateFormat('d MMM yyyy', 'id_ID').format(date);
+        : DateFormat('d MMM yyyy', appIntlLocale(context)).format(date);
   }
 }
 
@@ -1043,7 +1142,9 @@ class _PaymentBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        paid ? 'Lunas' : 'Belum Dibayar',
+        paid
+            ? tr(context, 'Lunas', 'Paid')
+            : tr(context, 'Belum Dibayar', 'Unpaid'),
         style: TextStyle(
           color: color,
           fontSize: 10,
@@ -1075,7 +1176,11 @@ class _PaymentMethodTag extends StatelessWidget {
         ),
         const SizedBox(width: 4),
         Text(
-          method,
+          method == 'Transfer Bank VA'
+              ? tr(context, 'Transfer Bank VA', 'Bank Transfer')
+              : method == 'Bayar di Tempat'
+              ? tr(context, 'Bayar di Tempat', 'Pay at Venue')
+              : method,
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontSize: 10,
@@ -1110,13 +1215,17 @@ class _EmptyHistory extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Belum ada riwayat booking',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+          Text(
+            tr(context, 'Belum ada riwayat booking', 'No booking history yet'),
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
           ),
           const SizedBox(height: 6),
           Text(
-            'Yuk, pilih lapangan dan mulai bermain.',
+            tr(
+              context,
+              'Yuk, pilih lapangan dan mulai bermain.',
+              'Choose a field and start playing.',
+            ),
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -1151,7 +1260,10 @@ class _HistoryError extends StatelessWidget {
               ),
             ),
           ),
-          TextButton(onPressed: onRetry, child: const Text('Coba lagi')),
+          TextButton(
+            onPressed: onRetry,
+            child: Text(tr(context, 'Coba lagi', 'Try again')),
+          ),
         ],
       ),
     );
