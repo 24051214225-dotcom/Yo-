@@ -29,6 +29,52 @@ VALUES
   (7, 2, 'Surabaya Padel Club', 'Semi-Indoor, Kaca Tempered, Sewa Raket, Cafe, Parkir Luas.', 'Jl. Mayjen HR. Muhammad, Surabaya', 'assets/images/padel_court.jpg', 250000, '08:00:00', '23:00:00'),
   (8, 3, 'Graha Mini Soccer Arena', 'Rumput Sintetis FIFA Standard, Lampu Sorot Malam, Tribune, Ruang Ganti.', 'Jl. Raya Menganti Wiyung, Surabaya', 'assets/images/minisoccer_field.jpg', 450000, '08:00:00', '23:00:00');
 
+INSERT INTO fields (
+  category_id, name, description, facilities, address, image_url,
+  price_per_hour, open_hour, close_hour
+)
+SELECT
+  c.id,
+  'Prima Futsal',
+  'Lapangan futsal indoor khas Indonesia dengan lantai rata berkualitas, sirkulasi udara sejuk, tribun penonton, serta fasilitas lengkap untuk latihan dan turnamen.',
+  'Parkir Luas, Mushola, Kamar Mandi, Kantin, Sewa Rompi & Bola, WiFi',
+  'Jl. Bader No.5, Satakmanaruwi Lor, Kalirejo, Kec. Bangil, Pasuruan, Jawa Timur 67153',
+  'assets/images/prima.jpg',
+  135000,
+  '08:00:00',
+  '23:00:00'
+FROM categories c
+WHERE c.name = 'Futsal'
+  AND NOT EXISTS (
+    SELECT 1
+    FROM fields f
+    WHERE f.category_id = c.id
+      AND f.name = 'Prima Futsal'
+  );
+
+INSERT INTO fields (
+  category_id, name, description, facilities, address, image_url,
+  price_per_hour, open_hour, close_hour
+)
+SELECT
+  c.id,
+  'Inzia Mini Soccer',
+  'Lapangan mini soccer outdoor rumput sintetis standar nasional dengan pagar jaring keliling tinggi, lampu sorot malam hari, serta fasilitas lengkap untuk komunitas.',
+  'Parkir Luas, Mushola, Kamar Mandi & Shower, Ruang Ganti, Kantin, Sewa Rompi & Bola',
+  'Jl. Erlangga, Paron II, Paron, Kec. Ngasem, Kabupaten Kediri, Jawa Timur 64182',
+  'assets/images/inzia.jpg',
+  450000,
+  '08:00:00',
+  '23:00:00'
+FROM categories c
+WHERE c.name = 'Mini Soccer'
+  AND NOT EXISTS (
+    SELECT 1
+    FROM fields f
+    WHERE f.category_id = c.id
+      AND f.name = 'Inzia Mini Soccer'
+  );
+
 INSERT INTO promos (
   code, description, discount_type, discount_value, min_transaction, is_active
 )

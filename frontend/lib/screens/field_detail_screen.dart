@@ -523,6 +523,24 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                 ),
               ),
             ],
+            if (widget.field.facilities?.trim().isNotEmpty == true) ...[
+              const SizedBox(height: 18),
+              Text(
+                tr(context, 'Fasilitas', 'Facilities'),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: widget.field.facilities!
+                    .split(',')
+                    .map((facility) => Chip(label: Text(facility.trim())))
+                    .toList(growable: false),
+              ),
+            ],
             const SizedBox(height: 24),
             Row(
               children: [

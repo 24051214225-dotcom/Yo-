@@ -53,6 +53,7 @@ const listFields = asyncHandler(async (req, res) => {
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
   const [fields] = await pool.execute(
     `SELECT f.id, f.category_id, c.name AS category_name, f.name, f.description,
+            f.facilities,
             f.address, f.image_url, f.price_per_hour, f.open_hour, f.close_hour,
             f.created_at,
             COALESCE(review_summary.average_rating, 0) AS average_rating,
@@ -75,6 +76,7 @@ const getFieldById = asyncHandler(async (req, res) => {
 
   const [fields] = await pool.execute(
     `SELECT f.id, f.category_id, c.name AS category_name, f.name, f.description,
+            f.facilities,
             f.address, f.image_url, f.price_per_hour, f.open_hour, f.close_hour,
             f.created_at,
             COALESCE(review_summary.average_rating, 0) AS average_rating,

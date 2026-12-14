@@ -1,6 +1,6 @@
 # AYO Booking REST API
 
-REST API JSON berbasis Node.js, Express, dan MySQL. Untuk database baru, import `../database/schema.sql` dan `../database/seed.sql`. Database lama perlu menjalankan migrasi `001` sampai `008` secara berurutan; migrasi `004_remove_admin_role.sql` menghapus kolom role dan akun admin demo, `005_set_promos_to_15_percent.sql` memperbarui promo aktif menjadi diskon 15%, `006_add_padel_and_minisoccer.sql` menambahkan venue dan kategori Mini Soccer, `007_update_minisoccer_padel_addresses.sql` memperbarui alamat venue, dan `008_create_field_reviews.sql` menambahkan ulasan serta data awal.
+REST API JSON berbasis Node.js, Express, dan MySQL. Untuk database baru, import `../database/schema.sql` dan `../database/seed.sql`. Database lama perlu menjalankan migrasi `001` sampai `009` secara berurutan; migrasi `004_remove_admin_role.sql` menghapus kolom role dan akun admin demo, `005_set_promos_to_15_percent.sql` memperbarui promo aktif menjadi diskon 15%, `006_add_padel_and_minisoccer.sql` menambahkan venue dan kategori Mini Soccer, `007_update_minisoccer_padel_addresses.sql` memperbarui alamat venue, `008_create_field_reviews.sql` menambahkan ulasan dan data awal, serta `009_add_prima_and_inzia_fields.sql` menambahkan fasilitas dan dua lapangan baru.
 
 ## Menjalankan lokal
 
@@ -25,8 +25,8 @@ Akun dari seed lokal: `test@ayo-booking.local` / `AyoDemo#2026`. Ganti atau hapu
 | `PUT` | `/api/users/:id` | Bearer JWT pemilik akun | Ubah `name` dan `phone`; email tidak dapat diubah |
 | `PUT` | `/api/users/:id/password` | Bearer JWT pemilik akun | Ganti password memakai `old_password` dan `new_password` |
 | `GET` | `/api/categories` | Tidak | Daftar kategori olahraga |
-| `GET` | `/api/fields` | Tidak | Daftar lapangan termasuk `address` dan `image_url`; filter opsional `category_id` dan `search` |
-| `GET` | `/api/fields/:id` | Tidak | Detail lapangan termasuk `address` dan `image_url` |
+| `GET` | `/api/fields` | Tidak | Daftar lapangan termasuk fasilitas, `address`, dan `image_url`; filter opsional `category_id` dan `search` |
+| `GET` | `/api/fields/:id` | Tidak | Detail lapangan termasuk fasilitas, `address`, dan `image_url` |
 | `GET` | `/api/fields/:id/reviews` | Tidak | Ulasan terbaru untuk lapangan |
 | `POST` | `/api/fields/:id/reviews` | Bearer JWT | Kirim ulasan untuk booking lunas milik pengguna; body: `booking_id`, `user_name`, `rating`, `comment` opsional |
 | `GET` | `/api/fields/:id/availability?date=YYYY-MM-DD` | Tidak | Slot per jam dan status ketersediaan |

@@ -11,6 +11,7 @@ class FieldModel {
     this.totalReviews = 0,
     this.imageUrl,
     this.description,
+    this.facilities,
     this.address,
   });
 
@@ -19,6 +20,7 @@ class FieldModel {
   final String categoryName;
   final String name;
   final String? description;
+  final String? facilities;
   final String? imageUrl;
   final String? address;
   final int pricePerHour;
@@ -34,6 +36,7 @@ class FieldModel {
       categoryName: json['category_name'] as String? ?? '',
       name: json['name'] as String? ?? '',
       description: json['description'] as String?,
+      facilities: json['facilities'] as String?,
       imageUrl: json['image_url'] as String?,
       address: json['address'] as String? ?? json['location'] as String?,
       pricePerHour: _asInt(json['price_per_hour']),
