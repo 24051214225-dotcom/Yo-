@@ -31,6 +31,7 @@ Akun dari seed lokal: `test@ayo-booking.local` / `AyoDemo#2026`. Ganti atau hapu
 | `POST` | `/api/promos/validate` | Tidak | Validasi promo berdasarkan `code` dan `subtotal` sebelum diskon |
 | `POST` | `/api/bookings` | Bearer JWT | Buat booking; body: `field_id`, `booking_date`, `start_time`, `end_time`, `payment_method` (opsional, default `QRIS`) |
 | `PATCH` | `/api/bookings/:id/pay` | Bearer JWT | Konfirmasi pembayaran simulasi; menerima `payment_method` dan `promo_code` opsional |
+| `PATCH` | `/api/bookings/:id/cancel` | Bearer JWT pemilik booking | Batalkan booking mendatang sesuai kebijakan waktu |
 | `POST` | `/api/bookings/:id/checkin` | Bearer JWT pemilik booking | Simulasikan check-in booking lunas; mengubah status menjadi `completed` |
 | `GET` | `/api/bookings/my` | Bearer JWT | Riwayat booking pengguna, termasuk metode dan status pembayaran; filter opsional `category_id` |
 
@@ -38,6 +39,7 @@ Booking diproses dalam transaksi dan mengunci baris lapangan sebelum memeriksa t
 Metode pembayaran yang diterima: `QRIS`, `Transfer Bank VA`, dan `Bayar di Tempat`. Endpoint pembayaran hanya dapat memperbarui booking milik pengguna yang sedang login; konfirmasi simulasi mengubah `payment_status` menjadi `paid`.
 Harga booking memiliki biaya prime time 20% untuk booking yang **dimulai** antara pukul 18:00 dan 22:00 (inklusif). Kode `MAINBARENG15`, `MAINBARENG10`, dan `FUTSALHEMAT` memberi diskon 15% tanpa minimum transaksi. `POST /api/promos/validate` menerima `{"code":"MAINBARENG15","subtotal":120000}` untuk menampilkan diskon sebelum pembayaran. Saat pembayaran, kirim `promo_code` pada `PATCH /api/bookings/:id/pay`; API memvalidasi ulang promo lalu menyimpan potongan dan total akhir dalam transaksi yang sama dengan status `paid`. Kode yang tidak aktif atau tidak valid ditolak. Promo tidak lagi dimasukkan saat membuat booking.
 Check-in mensyaratkan booking milik pengguna yang sedang login memiliki `payment_status = 'paid'` dan `status = 'confirmed'`. API mengubah status booking menjadi `completed` serta mengisi `checked_in_at`; status pembayaran tetap `paid`.
+Pembatalan hanya berlaku untuk booking milik pengguna. Booking belum lunas dapat dibatalkan sebelum waktu mulai; booking lunas memerlukan setidaknya 12 jam sebelum jadwal. Booking berstatus `cancelled` atau `completed` tidak dapat dibatalkan. Karena schema menyimpan pembayaran pada `payment_status`, status tersebut dipakai untuk membedakan booking lunas dari booking menunggu.
 
 Rating lapangan tersedia secara publik melalui `GET /api/fields/:id/reviews`. Pengiriman ulasan memerlukan JWT dan booking milik pengguna yang sama, berstatus lunas atau selesai, serta belum pernah diulas. `user_name` pada request harus cocok dengan nama akun; rating wajib bilangan bulat 1–5. Daftar lapangan dan detail lapangan menyertakan `average_rating` (satu desimal) dan `total_reviews`.
 

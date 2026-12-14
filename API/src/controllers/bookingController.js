@@ -11,6 +11,7 @@ const {
   normalizePromoCode
 } = require('../utils/promo');
 const { calculateBookingPrice } = require('../utils/bookingPricing');
+const { assertBookingCanBeCancelled } = require('../utils/bookingCancellation');
 
 const PAYMENT_METHODS = [
   'QRIS',
@@ -274,6 +275,53 @@ const confirmPayment = asyncHandler(async (req, res) => {
   }
 });
 
+const cancelBooking = asyncHandler(async (req, res) => {
+  const bookingId = parsePositiveInteger(req.params.id);
+  if (bookingId === null) {
+    throw new HttpError(400, 'ID booking tidak valid.');
+  }
+
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [rows] = await connection.execute(
+      `SELECT id, status, payment_status, booking_date, start_time
+       FROM bookings
+       WHERE id = ? AND user_id = ?
+       FOR UPDATE`,
+      [bookingId, req.user.id]
+    );
+    const booking = rows[0];
+    if (!booking) {
+      throw new HttpError(404, 'Booking tidak ditemukan.');
+    }
+
+    assertBookingCanBeCancelled(booking);
+    await connection.execute(
+      `UPDATE bookings
+       SET status = 'cancelled'
+       WHERE id = ? AND user_id = ?`,
+      [bookingId, req.user.id]
+    );
+    await connection.commit();
+    return res.json({
+      booking: {
+        id: booking.id,
+        status: 'cancelled'
+      }
+    });
+  } catch (error) {
+    try {
+      await connection.rollback();
+    } catch (rollbackError) {
+      console.error('Booking cancellation transaction rollback failed:', rollbackError);
+    }
+    throw error;
+  } finally {
+    connection.release();
+  }
+});
+
 const checkInBooking = asyncHandler(async (req, res) => {
   const bookingId = parsePositiveInteger(req.params.id);
   if (bookingId === null) {
@@ -380,6 +428,7 @@ const getMyBookings = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  cancelBooking,
   checkInBooking,
   confirmPayment,
   createBooking,

@@ -51,6 +51,14 @@ class BookingService {
     return _parseBooking(response);
   }
 
+  Future<void> cancelBooking(int bookingId) async {
+    await _client.patch(
+      'bookings/$bookingId/cancel',
+      authenticated: true,
+      body: const {},
+    );
+  }
+
   Future<List<BookingModel>> getMyBookings({int? categoryId}) async {
     final response = await _client.get(
       'bookings/my',

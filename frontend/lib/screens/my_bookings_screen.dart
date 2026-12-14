@@ -9,6 +9,7 @@ import '../services/api_exception.dart';
 import '../services/booking_service.dart';
 import '../services/field_service.dart';
 import '../services/invoice_pdf_service.dart';
+import '../utils/booking_cancellation.dart';
 import '../utils/formatters.dart';
 import '../widgets/field_visual.dart';
 import 'payment_screen.dart';
@@ -30,6 +31,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   bool _loading = true;
   bool _generatingInvoice = false;
   String? _error;
+  final Set<int> _cancellingBookingIds = {};
   final Set<int> _reviewingBookingIds = {};
   final Set<int> _reviewedBookingIds = {};
 
@@ -104,6 +106,55 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       }
     } finally {
       if (mounted) setState(() => _generatingInvoice = false);
+    }
+  }
+
+  Future<void> _cancelBooking(BookingModel booking) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Batalkan Pesanan?'),
+        content: const Text(
+          'Apakah Anda yakin ingin membatalkan pesanan ini? '
+          'Slot jam akan dibuka kembali.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Kembali'),
+          ),
+          OutlinedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
+            child: const Text('Batalkan Pesanan'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _cancellingBookingIds.add(booking.id));
+    try {
+      await _bookingService.cancelBooking(booking.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Pesanan berhasil dibatalkan.')),
+      );
+      await _loadBookings();
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    } on FormatException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _cancellingBookingIds.remove(booking.id));
     }
   }
 
@@ -540,7 +591,12 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                       booking.hasReview ||
                       _reviewedBookingIds.contains(booking.id),
                   reviewSubmitting: _reviewingBookingIds.contains(booking.id),
+                  canCancel: canCancelBooking(booking),
+                  cancellationInProgress: _cancellingBookingIds.contains(
+                    booking.id,
+                  ),
                   onPay: () => _payBooking(booking),
+                  onCancel: () => _cancelBooking(booking),
                   onReview: () => _reviewBooking(booking),
                   onShowTicket: () => _showETicket(booking),
                   onInvoice: () => _downloadInvoice(booking),
@@ -622,7 +678,10 @@ class _BookingCard extends StatelessWidget {
     required this.booking,
     required this.hasReview,
     required this.reviewSubmitting,
+    required this.canCancel,
+    required this.cancellationInProgress,
     required this.onPay,
+    required this.onCancel,
     required this.onReview,
     required this.onShowTicket,
     required this.onInvoice,
@@ -632,7 +691,10 @@ class _BookingCard extends StatelessWidget {
   final BookingModel booking;
   final bool hasReview;
   final bool reviewSubmitting;
+  final bool canCancel;
+  final bool cancellationInProgress;
   final VoidCallback onPay;
+  final VoidCallback onCancel;
   final VoidCallback onReview;
   final VoidCallback onShowTicket;
   final VoidCallback onInvoice;
@@ -641,22 +703,35 @@ class _BookingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isPaid = booking.status == 'paid' || booking.paymentStatus == 'paid';
+    final isPending =
+        !isPaid &&
+        (booking.status == 'pending' || booking.status == 'confirmed');
     final canShowTicket =
         booking.status != 'cancelled' &&
-        (booking.paymentStatus == 'paid' || booking.status == 'completed');
+        (isPaid || booking.status == 'completed');
     final canPay =
-        booking.paymentStatus != 'paid' && booking.status != 'cancelled';
+        !isPaid &&
+        booking.status != 'cancelled' &&
+        booking.status != 'completed';
     final canReview =
         booking.status != 'cancelled' &&
-        (booking.paymentStatus == 'paid' || booking.status == 'completed');
-    final statusColor = switch (booking.status) {
+        (isPaid || booking.status == 'completed');
+    final cancellationWindowClosed =
+        isPaid &&
+        booking.status != 'cancelled' &&
+        booking.status != 'completed' &&
+        !canCancel;
+    final displayStatus = isPending ? 'pending' : booking.status;
+    final statusColor = switch (displayStatus) {
       'confirmed' => colorScheme.primary,
       'cancelled' => colorScheme.error,
       'completed' => colorScheme.onSurfaceVariant,
       _ => colorScheme.secondary,
     };
-    final statusLabel = switch (booking.status) {
+    final statusLabel = switch (displayStatus) {
       'confirmed' => 'Dikonfirmasi',
+      'pending' => 'Menunggu',
       'cancelled' => 'Dibatalkan',
       'completed' => 'Selesai',
       _ => 'Menunggu',
@@ -757,7 +832,7 @@ class _BookingCard extends StatelessWidget {
                     runSpacing: 7,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      _PaymentBadge(paid: booking.paymentStatus == 'paid'),
+                      _PaymentBadge(paid: isPaid),
                       _PaymentMethodTag(method: booking.paymentMethod),
                     ],
                   ),
@@ -772,88 +847,159 @@ class _BookingCard extends StatelessWidget {
                       ),
                     ),
                   ],
-                  if (canShowTicket || canPay || canReview) ...[
-                    const SizedBox(height: 5),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Wrap(
-                        alignment: WrapAlignment.end,
-                        spacing: 2,
-                        children: [
-                          if (canReview && hasReview)
-                            TextButton.icon(
-                              onPressed: null,
-                              icon: const Icon(
-                                Icons.star_rounded,
-                                size: 17,
-                                color: Colors.amber,
-                              ),
-                              label: const Text('Sudah Diulas'),
-                              style: TextButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                              ),
-                            )
-                          else if (canReview)
-                            TextButton.icon(
-                              onPressed: reviewSubmitting ? null : onReview,
-                              icon: reviewSubmitting
-                                  ? const SizedBox.square(
-                                      dimension: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : const Icon(
-                                      Icons.rate_review_outlined,
-                                      size: 17,
+                  if (isPending && canCancel) ...[
+                    const SizedBox(height: 7),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: cancellationInProgress ? null : onCancel,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: colorScheme.error,
+                              side: BorderSide(color: colorScheme.error),
+                            ),
+                            child: cancellationInProgress
+                                ? const SizedBox.square(
+                                    dimension: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
                                     ),
-                              label: const Text('Beri Ulasan'),
-                              style: TextButton.styleFrom(
-                                foregroundColor: colorScheme.primary,
-                                visualDensity: VisualDensity.compact,
-                              ),
+                                  )
+                                : const Text('Batalkan'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: cancellationInProgress ? null : onPay,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.deepOrange,
+                              foregroundColor: Colors.white,
                             ),
-                          if (booking.paymentStatus == 'paid')
-                            TextButton.icon(
-                              onPressed: invoiceBusy ? null : onInvoice,
-                              icon: const Icon(
-                                Icons.picture_as_pdf_outlined,
-                                size: 17,
-                              ),
-                              label: const Text('Invoice PDF'),
-                              style: TextButton.styleFrom(
-                                foregroundColor: colorScheme.primary,
-                                visualDensity: VisualDensity.compact,
-                              ),
+                            child: const Text('Bayar Sekarang'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ] else if (canShowTicket ||
+                      canPay ||
+                      canReview ||
+                      cancellationWindowClosed) ...[
+                    const SizedBox(height: 5),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Wrap(
+                            alignment: WrapAlignment.end,
+                            spacing: 2,
+                            children: [
+                              if (isPaid && canCancel)
+                                OutlinedButton(
+                                  onPressed: cancellationInProgress
+                                      ? null
+                                      : onCancel,
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: colorScheme.error,
+                                    side: BorderSide(color: colorScheme.error),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                  child: cancellationInProgress
+                                      ? const SizedBox.square(
+                                          dimension: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Text('Batalkan Pesanan'),
+                                ),
+                              if (canReview && hasReview)
+                                TextButton.icon(
+                                  onPressed: null,
+                                  icon: const Icon(
+                                    Icons.star_rounded,
+                                    size: 17,
+                                    color: Colors.amber,
+                                  ),
+                                  label: const Text('Sudah Diulas'),
+                                  style: TextButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                )
+                              else if (canReview)
+                                TextButton.icon(
+                                  onPressed: reviewSubmitting ? null : onReview,
+                                  icon: reviewSubmitting
+                                      ? const SizedBox.square(
+                                          dimension: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Icons.rate_review_outlined,
+                                          size: 17,
+                                        ),
+                                  label: const Text('Beri Ulasan'),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: colorScheme.primary,
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                ),
+                              if (isPaid)
+                                TextButton.icon(
+                                  onPressed: invoiceBusy ? null : onInvoice,
+                                  icon: const Icon(
+                                    Icons.picture_as_pdf_outlined,
+                                    size: 17,
+                                  ),
+                                  label: const Text('Invoice PDF'),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: colorScheme.primary,
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                ),
+                              if (canShowTicket)
+                                TextButton.icon(
+                                  onPressed: onShowTicket,
+                                  icon: const Icon(
+                                    Icons.qr_code_2_rounded,
+                                    size: 17,
+                                  ),
+                                  label: const Text('Lihat E-Tiket QR'),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: colorScheme.primary,
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                ),
+                              if (canPay)
+                                TextButton.icon(
+                                  onPressed: onPay,
+                                  icon: const Icon(
+                                    Icons.payments_outlined,
+                                    size: 17,
+                                  ),
+                                  label: const Text('Bayar Sekarang'),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: colorScheme.primary,
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (cancellationWindowClosed) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            'Batas pembatalan H-12 jam telah lewat',
+                            style: TextStyle(
+                              color: colorScheme.onSurfaceVariant,
+                              fontSize: 11,
                             ),
-                          if (canShowTicket)
-                            TextButton.icon(
-                              onPressed: onShowTicket,
-                              icon: const Icon(
-                                Icons.qr_code_2_rounded,
-                                size: 17,
-                              ),
-                              label: const Text('Lihat E-Tiket QR'),
-                              style: TextButton.styleFrom(
-                                foregroundColor: colorScheme.primary,
-                                visualDensity: VisualDensity.compact,
-                              ),
-                            ),
-                          if (canPay)
-                            TextButton.icon(
-                              onPressed: onPay,
-                              icon: const Icon(
-                                Icons.payments_outlined,
-                                size: 17,
-                              ),
-                              label: const Text('Bayar Sekarang'),
-                              style: TextButton.styleFrom(
-                                foregroundColor: colorScheme.primary,
-                                visualDensity: VisualDensity.compact,
-                              ),
-                            ),
+                          ),
                         ],
-                      ),
+                      ],
                     ),
                   ],
                 ],
