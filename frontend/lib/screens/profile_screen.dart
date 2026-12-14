@@ -124,7 +124,7 @@ class ProfileScreen extends StatelessWidget {
                 _ProfileRow(
                   icon: Icons.sports_tennis_rounded,
                   label: 'Olahraga tersedia',
-                  value: 'Futsal, Padel, Minisoccer',
+                  value: 'Futsal, Padel, Mini Soccer',
                 ),
                 const Divider(height: 1, indent: 18, endIndent: 18),
                 _ProfileRow(

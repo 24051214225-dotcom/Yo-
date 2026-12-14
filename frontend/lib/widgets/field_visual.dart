@@ -29,6 +29,7 @@ class FieldVisual extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = colorForCategory(context, category);
+    final image = imageUrl?.trim();
     return Container(
       height: height,
       width: double.infinity,
@@ -48,9 +49,16 @@ class FieldVisual extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (imageUrl != null && imageUrl!.trim().isNotEmpty)
+            if (image != null && image.startsWith('assets/'))
+              Image.asset(
+                image,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) =>
+                    const SizedBox.expand(),
+              )
+            else if (image != null && image.startsWith('http'))
               Image.network(
-                imageUrl!.trim(),
+                image,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) =>
                     const SizedBox.expand(),

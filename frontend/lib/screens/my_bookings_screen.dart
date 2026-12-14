@@ -8,6 +8,7 @@ import '../models/payment_method.dart';
 import '../services/api_exception.dart';
 import '../services/booking_service.dart';
 import '../services/field_service.dart';
+import '../services/invoice_pdf_service.dart';
 import '../utils/formatters.dart';
 import '../widgets/field_visual.dart';
 import 'payment_screen.dart';
@@ -22,10 +23,12 @@ class MyBookingsScreen extends StatefulWidget {
 class _MyBookingsScreenState extends State<MyBookingsScreen> {
   final _bookingService = BookingService();
   final _fieldService = FieldService();
+  final _invoicePdfService = InvoicePdfService();
   List<CategoryModel> _categories = [];
   List<BookingModel> _bookings = [];
   int? _selectedCategoryId;
   bool _loading = true;
+  bool _generatingInvoice = false;
   String? _error;
 
   @override
@@ -81,6 +84,24 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     );
     if (paid == true && mounted) {
       _loadBookings();
+    }
+  }
+
+  Future<void> _downloadInvoice(BookingModel booking) async {
+    setState(() => _generatingInvoice = true);
+    try {
+      await _invoicePdfService.generateAndPreviewInvoice(booking);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Invoice PDF gagal dibuka: $error'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _generatingInvoice = false);
     }
   }
 
@@ -399,6 +420,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                   booking: booking,
                   onPay: () => _payBooking(booking),
                   onShowTicket: () => _showETicket(booking),
+                  onInvoice: () => _downloadInvoice(booking),
+                  invoiceBusy: _generatingInvoice,
                 ),
               ),
           ],
@@ -476,11 +499,15 @@ class _BookingCard extends StatelessWidget {
     required this.booking,
     required this.onPay,
     required this.onShowTicket,
+    required this.onInvoice,
+    required this.invoiceBusy,
   });
 
   final BookingModel booking;
   final VoidCallback onPay;
   final VoidCallback onShowTicket;
+  final VoidCallback onInvoice;
+  final bool invoiceBusy;
 
   @override
   Widget build(BuildContext context) {
@@ -619,6 +646,19 @@ class _BookingCard extends StatelessWidget {
                         alignment: WrapAlignment.end,
                         spacing: 2,
                         children: [
+                          if (booking.paymentStatus == 'paid')
+                            TextButton.icon(
+                              onPressed: invoiceBusy ? null : onInvoice,
+                              icon: const Icon(
+                                Icons.picture_as_pdf_outlined,
+                                size: 17,
+                              ),
+                              label: const Text('Invoice PDF'),
+                              style: TextButton.styleFrom(
+                                foregroundColor: colorScheme.primary,
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ),
                           if (canShowTicket)
                             TextButton.icon(
                               onPressed: onShowTicket,

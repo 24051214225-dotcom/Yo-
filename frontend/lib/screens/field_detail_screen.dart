@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models/field_model.dart';
 import '../models/payment_method.dart';
@@ -133,6 +135,51 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
       _selectedStartTime = null;
     });
     _loadAvailability();
+  }
+
+  Future<void> _copyAddress() async {
+    final address = widget.field.address;
+    if (address == null || address.trim().isEmpty) return;
+    try {
+      await Clipboard.setData(ClipboardData(text: address));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Alamat berhasil disalin.')),
+        );
+      }
+    } on PlatformException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Alamat gagal disalin: ${error.message}')),
+        );
+      }
+    }
+  }
+
+  Future<void> _openAddressInMaps() async {
+    final address = widget.field.address;
+    if (address == null || address.trim().isEmpty) return;
+    final mapUri = Uri.https('www.google.com', '/maps/search/', {
+      'api': '1',
+      'query': address,
+    });
+    try {
+      final launched = await launchUrl(
+        mapUri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Tidak dapat membuka aplikasi peta.')),
+        );
+      }
+    } on PlatformException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Peta gagal dibuka: ${error.message}')),
+        );
+      }
+    }
   }
 
   int _maximumDuration() {
@@ -299,6 +346,57 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                 ),
               ],
             ),
+            if (widget.field.address?.trim().isNotEmpty == true) ...[
+              const SizedBox(height: 16),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(15),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.location_on_outlined,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Alamat venue',
+                            style: Theme.of(context).textTheme.titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        widget.field.address!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          TextButton.icon(
+                            onPressed: _copyAddress,
+                            icon: const Icon(Icons.copy_rounded, size: 17),
+                            label: const Text('Salin alamat'),
+                          ),
+                          TextButton.icon(
+                            onPressed: _openAddressInMaps,
+                            icon: const Icon(Icons.map_outlined, size: 17),
+                            label: const Text('Buka peta'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
             if (widget.field.description?.isNotEmpty == true) ...[
               const SizedBox(height: 14),
               Text(

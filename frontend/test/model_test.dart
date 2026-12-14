@@ -13,6 +13,7 @@ void main() {
       'category_name': 'Padel',
       'name': 'Padel Court B',
       'description': 'Outdoor court',
+      'address': 'Jl. Contoh, Surabaya',
       'image_url': 'https://example.test/padel.jpg',
       'price_per_hour': 240000,
       'open_hour': '08:00:00',
@@ -20,6 +21,7 @@ void main() {
     });
 
     expect(field.categoryName, 'Padel');
+    expect(field.address, 'Jl. Contoh, Surabaya');
     expect(field.pricePerHour, 240000);
     expect(field.openHour, '08:00:00');
     expect(field.imageUrl, 'https://example.test/padel.jpg');

@@ -12,7 +12,7 @@ const listCategories = asyncHandler(async (req, res) => {
   const [categories] = await pool.execute(
     `SELECT id, name, description
      FROM categories
-     ORDER BY FIELD(name, 'Futsal', 'Padel', 'Minisoccer')`
+     ORDER BY FIELD(name, 'Futsal', 'Padel', 'Mini Soccer')`
   );
   return res.json({ categories });
 });
@@ -36,19 +36,20 @@ const listFields = asyncHandler(async (req, res) => {
     }
     const search = req.query.search.trim();
     if (search) {
-      conditions.push('(f.name LIKE ? OR f.description LIKE ?)');
-      values.push(`%${search}%`, `%${search}%`);
+      conditions.push('(f.name LIKE ? OR f.description LIKE ? OR f.address LIKE ?)');
+      values.push(`%${search}%`, `%${search}%`, `%${search}%`);
     }
   }
 
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
   const [fields] = await pool.execute(
     `SELECT f.id, f.category_id, c.name AS category_name, f.name, f.description,
-            f.image_url, f.price_per_hour, f.open_hour, f.close_hour, f.created_at
+            f.address, f.image_url, f.price_per_hour, f.open_hour, f.close_hour,
+            f.created_at
      FROM fields f
      JOIN categories c ON c.id = f.category_id
      ${where}
-     ORDER BY c.name, f.name`,
+     ORDER BY c.name, f.id`,
     values
   );
   return res.json({ fields });
@@ -62,7 +63,8 @@ const getFieldById = asyncHandler(async (req, res) => {
 
   const [fields] = await pool.execute(
     `SELECT f.id, f.category_id, c.name AS category_name, f.name, f.description,
-            f.image_url, f.price_per_hour, f.open_hour, f.close_hour, f.created_at
+            f.address, f.image_url, f.price_per_hour, f.open_hour, f.close_hour,
+            f.created_at
      FROM fields f
      JOIN categories c ON c.id = f.category_id
      WHERE f.id = ?

@@ -1,6 +1,6 @@
 # AYO Booking REST API
 
-REST API JSON berbasis Node.js, Express, dan MySQL. Untuk database baru, import `../database/schema.sql` dan `../database/seed.sql`. Database lama perlu menjalankan migrasi `001` sampai `005` secara berurutan; migrasi `004_remove_admin_role.sql` menghapus kolom role dan akun admin demo, sedangkan migrasi `005_set_promos_to_15_percent.sql` memperbarui promo aktif menjadi diskon 15%.
+REST API JSON berbasis Node.js, Express, dan MySQL. Untuk database baru, import `../database/schema.sql` dan `../database/seed.sql`. Database lama perlu menjalankan migrasi `001` sampai `007` secara berurutan; migrasi `004_remove_admin_role.sql` menghapus kolom role dan akun admin demo, `005_set_promos_to_15_percent.sql` memperbarui promo aktif menjadi diskon 15%, `006_add_padel_and_minisoccer.sql` menambahkan venue dan kategori Mini Soccer, dan `007_update_minisoccer_padel_addresses.sql` menambahkan alamat serta memperbarui nama empat venue.
 
 ## Menjalankan lokal
 
@@ -23,8 +23,8 @@ Akun dari seed lokal: `test@ayo-booking.local` / `AyoDemo#2026`. Ganti atau hapu
 | `POST` | `/api/auth/register` | Tidak | Daftar dengan `name`, `email`, `password`, `phone` |
 | `POST` | `/api/auth/login` | Tidak | Login dengan `email`, `password`; mengembalikan JWT dan profil |
 | `GET` | `/api/categories` | Tidak | Daftar kategori olahraga |
-| `GET` | `/api/fields` | Tidak | Daftar lapangan termasuk `image_url`; filter opsional `category_id` dan `search` |
-| `GET` | `/api/fields/:id` | Tidak | Detail lapangan termasuk `image_url` |
+| `GET` | `/api/fields` | Tidak | Daftar lapangan termasuk `address` dan `image_url`; filter opsional `category_id` dan `search` |
+| `GET` | `/api/fields/:id` | Tidak | Detail lapangan termasuk `address` dan `image_url` |
 | `GET` | `/api/fields/:id/availability?date=YYYY-MM-DD` | Tidak | Slot per jam dan status ketersediaan |
 | `POST` | `/api/promos/validate` | Tidak | Validasi promo berdasarkan `code` dan `subtotal` sebelum diskon |
 | `POST` | `/api/bookings` | Bearer JWT | Buat booking; body: `field_id`, `booking_date`, `start_time`, `end_time`, `payment_method` (opsional, default `QRIS`) |

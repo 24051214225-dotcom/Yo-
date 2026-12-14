@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS categories (
   PRIMARY KEY (id),
   UNIQUE KEY uq_categories_name (name),
   CONSTRAINT chk_categories_name
-    CHECK (name IN ('Futsal', 'Padel', 'Minisoccer'))
+    CHECK (name IN ('Futsal', 'Padel', 'Mini Soccer'))
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS fields (
@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS fields (
   category_id INT UNSIGNED NOT NULL,
   name VARCHAR(120) NOT NULL,
   description TEXT,
+  address VARCHAR(255) DEFAULT NULL,
   image_url VARCHAR(500) DEFAULT NULL,
   price_per_hour INT UNSIGNED NOT NULL,
   open_hour TIME NOT NULL,

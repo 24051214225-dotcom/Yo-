@@ -7,6 +7,7 @@ import '../models/booking_model.dart';
 import '../models/payment_method.dart';
 import '../services/api_exception.dart';
 import '../services/booking_service.dart';
+import '../services/invoice_pdf_service.dart';
 import '../services/promo_service.dart';
 import '../utils/formatters.dart';
 
@@ -21,6 +22,7 @@ class PaymentScreen extends StatefulWidget {
 
 class _PaymentScreenState extends State<PaymentScreen> {
   final _bookingService = BookingService();
+  final _invoicePdfService = InvoicePdfService();
   final _promoService = PromoService();
   final _promoController = TextEditingController();
   late String _selectedMethod;
@@ -119,33 +121,125 @@ class _PaymentScreenState extends State<PaymentScreen> {
       _error = null;
     });
     try {
-      await _bookingService.confirmPayment(
+      final updatedBooking = await _bookingService.confirmPayment(
         bookingId: widget.booking.id,
         paymentMethod: _selectedMethod,
         promoCode: _appliedPromoCode,
       );
       if (!mounted) return;
+      if (updatedBooking.paymentStatus != 'paid') {
+        throw const FormatException(
+          'Server belum mengonfirmasi status pembayaran lunas.',
+        );
+      }
       await showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          icon: Icon(
-            Icons.check_circle_rounded,
-            color: Theme.of(context).colorScheme.primary,
-            size: 46,
-          ),
-          title: const Text('Pembayaran berhasil'),
-          content: const Text(
-            'Status pembayaran booking kamu sekarang sudah lunas.',
-            textAlign: TextAlign.center,
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Lihat riwayat booking'),
+        builder: (dialogContext) {
+          var generatingInvoice = false;
+          String? invoiceError;
+          return StatefulBuilder(
+            builder: (context, setDialogState) => AlertDialog(
+              icon: const Icon(
+                Icons.check_circle,
+                color: Color(0xFF2E7D32),
+                size: 48,
+              ),
+              title: const Text(
+                'Pembayaran Berhasil!',
+                textAlign: TextAlign.center,
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Text(
+                        'Invoice INV-${updatedBooking.id}',
+                        style: Theme.of(context).textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    _BillRow(label: 'Venue', value: updatedBooking.fieldName),
+                    const SizedBox(height: 8),
+                    _BillRow(
+                      label: 'Jadwal',
+                      value:
+                          '${formatShortDate(updatedBooking.bookingDate)} · '
+                          '${formatTime(updatedBooking.startTime)} - '
+                          '${formatTime(updatedBooking.endTime)}',
+                    ),
+                    if (updatedBooking.promoCode != null &&
+                        updatedBooking.discountAmount > 0) ...[
+                      const SizedBox(height: 8),
+                      _BillRow(
+                        label: 'Hemat promo 15%',
+                        value: formatRupiah(updatedBooking.discountAmount),
+                        labelColor: const Color(0xFF2E7D32),
+                        valueColor: const Color(0xFF2E7D32),
+                      ),
+                    ],
+                    const Divider(height: 24),
+                    _BillRow(
+                      label: 'Total Lunas',
+                      value: formatRupiah(updatedBooking.totalPrice),
+                      emphasized: true,
+                    ),
+                    if (invoiceError != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        invoiceError!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: generatingInvoice
+                      ? null
+                      : () => Navigator.pop(dialogContext),
+                  child: const Text('Ke Riwayat / E-Tiket'),
+                ),
+                FilledButton.icon(
+                  onPressed: generatingInvoice
+                      ? null
+                      : () async {
+                          setDialogState(() {
+                            generatingInvoice = true;
+                            invoiceError = null;
+                          });
+                          try {
+                            await _invoicePdfService.generateAndPreviewInvoice(
+                              updatedBooking,
+                            );
+                          } catch (error) {
+                            setDialogState(
+                              () => invoiceError =
+                                  'Invoice PDF gagal dibuka: $error',
+                            );
+                          } finally {
+                            setDialogState(() => generatingInvoice = false);
+                          }
+                        },
+                  icon: generatingInvoice
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.picture_as_pdf),
+                  label: const Text('Lihat & Unduh Invoice PDF'),
+                ),
+              ],
             ),
-          ],
-        ),
+          );
+        },
       );
       if (mounted) Navigator.of(context).pop(true);
     } on ApiException catch (error) {
