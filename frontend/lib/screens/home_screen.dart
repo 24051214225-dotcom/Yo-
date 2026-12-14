@@ -39,6 +39,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final List<CategoryModel> _categories = [];
   List<FieldModel> _fields = [];
   int? _selectedCategoryId;
+  String _sortBy = 'default';
   Timer? _searchDebounce;
   bool _loading = true;
   String? _error;
@@ -106,6 +107,32 @@ class _HomeScreenState extends State<HomeScreen> {
     _searchDebounce = Timer(const Duration(milliseconds: 350), _loadFields);
   }
 
+  List<FieldModel> get _sortedFields {
+    final fields = List<FieldModel>.of(_fields);
+    switch (_sortBy) {
+      case 'price_asc':
+        fields.sort((a, b) => a.pricePerHour.compareTo(b.pricePerHour));
+      case 'price_desc':
+        fields.sort((a, b) => b.pricePerHour.compareTo(a.pricePerHour));
+      case 'rating_desc':
+        fields.sort((a, b) => b.averageRating.compareTo(a.averageRating));
+    }
+    return fields;
+  }
+
+  String _sortLabel(BuildContext context, String sortBy) {
+    switch (sortBy) {
+      case 'price_asc':
+        return tr(context, 'Harga Termurah', 'Lowest Price');
+      case 'price_desc':
+        return tr(context, 'Harga Termahal', 'Highest Price');
+      case 'rating_desc':
+        return tr(context, 'Rating Tertinggi', 'Highest Rating');
+      default:
+        return tr(context, 'Default', 'Recommended');
+    }
+  }
+
   Future<void> _openField(FieldModel field) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -121,6 +148,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sortedFields = _sortedFields;
+    final sortIsActive = _sortBy != 'default';
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 20,
@@ -199,32 +228,106 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                TextField(
-                  controller: _searchController,
-                  onChanged: _onSearchChanged,
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    hintText: tr(
-                      context,
-                      'Cari nama atau lokasi lapangan',
-                      'Search field name or location',
-                    ),
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: _searchController.text.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: tr(
-                              context,
-                              'Hapus pencarian',
-                              'Clear search',
-                            ),
-                            onPressed: () {
-                              _searchController.clear();
-                              _loadFields();
-                            },
-                            icon: const Icon(Icons.close_rounded),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: _onSearchChanged,
+                        textInputAction: TextInputAction.search,
+                        decoration: InputDecoration(
+                          hintText: tr(
+                            context,
+                            'Cari nama atau lokasi lapangan',
+                            'Search field name or location',
                           ),
-                  ),
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffixIcon: _searchController.text.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: tr(
+                                    context,
+                                    'Hapus pencarian',
+                                    'Clear search',
+                                  ),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    _loadFields();
+                                  },
+                                  icon: const Icon(Icons.close_rounded),
+                                ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    PopupMenuButton<String>(
+                      tooltip: tr(context, 'Urutkan lapangan', 'Sort fields'),
+                      padding: EdgeInsets.zero,
+                      onSelected: (value) => setState(() => _sortBy = value),
+                      itemBuilder: (context) => [
+                        for (final option in [
+                          'default',
+                          'price_asc',
+                          'price_desc',
+                          'rating_desc',
+                        ])
+                          PopupMenuItem<String>(
+                            value: option,
+                            child: Row(
+                              children: [
+                                SizedBox(
+                                  width: 24,
+                                  child: _sortBy == option
+                                      ? const Icon(Icons.check, size: 18)
+                                      : null,
+                                ),
+                                Text(_sortLabel(context, option)),
+                              ],
+                            ),
+                          ),
+                      ],
+                      child: Container(
+                        height: 56,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: sortIsActive
+                              ? Colors.deepOrange.withValues(alpha: 0.12)
+                              : Theme.of(context).colorScheme.surface,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: sortIsActive
+                                ? Colors.deepOrange
+                                : Theme.of(context).colorScheme.outlineVariant,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.sort_rounded,
+                              color: sortIsActive
+                                  ? Colors.deepOrange
+                                  : Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              tr(context, 'Urutkan', 'Sort'),
+                              style: TextStyle(
+                                color: sortIsActive
+                                    ? Colors.deepOrange
+                                    : Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 SingleChildScrollView(
@@ -261,8 +364,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     Text(
                       tr(
                         context,
-                        '${_fields.length} tersedia',
-                        '${_fields.length} available',
+                        '${sortedFields.length} tersedia',
+                        '${sortedFields.length} available',
                       ),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -280,13 +383,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   _InlineError(message: _error!, onRetry: _loadFields),
                 ],
                 const SizedBox(height: 14),
-                if (!_loading && _fields.isEmpty && _error == null)
+                if (!_loading && sortedFields.isEmpty && _error == null)
                   const _EmptyFields()
                 else
                   GridView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    itemCount: _fields.length,
+                    itemCount: sortedFields.length,
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: columns,
                       crossAxisSpacing: 14,
@@ -294,7 +397,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       childAspectRatio: columns == 1 ? 1.45 : 1.13,
                     ),
                     itemBuilder: (context, index) {
-                      final field = _fields[index];
+                      final field = sortedFields[index];
                       return _FieldCard(
                         field: field,
                         onTap: () => _openField(field),
