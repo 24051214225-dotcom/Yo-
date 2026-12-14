@@ -448,47 +448,70 @@ class _WelcomeBannerState extends State<_WelcomeBanner>
                               ),
                             ),
                             const SizedBox(height: 18),
-                            MouseRegion(
-                              cursor: SystemMouseCursors.click,
-                              onEnter: (_) =>
-                                  setState(() => _buttonHovered = true),
-                              onExit: (_) =>
-                                  setState(() => _buttonHovered = false),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 180),
-                                curve: Curves.easeOut,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(30),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(
-                                        alpha: _buttonHovered ? 0.23 : 0.12,
+                            Wrap(
+                              spacing: 10,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                MouseRegion(
+                                  cursor: SystemMouseCursors.click,
+                                  onEnter: (_) =>
+                                      setState(() => _buttonHovered = true),
+                                  onExit: (_) =>
+                                      setState(() => _buttonHovered = false),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 180),
+                                    curve: Curves.easeOut,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(30),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(
+                                            alpha: _buttonHovered ? 0.23 : 0.12,
+                                          ),
+                                          blurRadius: _buttonHovered ? 18 : 8,
+                                          offset: Offset(
+                                            0,
+                                            _buttonHovered ? 7 : 3,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    child: FilledButton.tonal(
+                                      onPressed: widget.onBrowse,
+                                      style: FilledButton.styleFrom(
+                                        foregroundColor: const Color(
+                                          0xFFC62828,
+                                        ),
+                                        backgroundColor: Colors.white,
+                                        elevation: _buttonHovered ? 5 : 1,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                          vertical: 12,
+                                        ),
                                       ),
-                                      blurRadius: _buttonHovered ? 18 : 8,
-                                      offset: Offset(0, _buttonHovered ? 7 : 3),
-                                    ),
-                                  ],
-                                ),
-                                child: FilledButton.tonal(
-                                  onPressed: widget.onBrowse,
-                                  style: FilledButton.styleFrom(
-                                    foregroundColor: const Color(0xFFC62828),
-                                    backgroundColor: Colors.white,
-                                    elevation: _buttonHovered ? 5 : 1,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 12,
-                                    ),
-                                  ),
-                                  child: const Text(
-                                    'Jelajahi lapangan',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.2,
+                                      child: const Text(
+                                        'Jelajahi lapangan',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0.2,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
+                                _GooglePlayBadge(
+                                  onTap: () {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Aplikasi AYO SEWA segera hadir di Google Play!',
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -503,6 +526,117 @@ class _WelcomeBannerState extends State<_WelcomeBanner>
       },
     );
   }
+}
+
+class _GooglePlayBadge extends StatelessWidget {
+  const _GooglePlayBadge({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final borderRadius = BorderRadius.circular(24);
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: borderRadius,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: borderRadius,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            decoration: BoxDecoration(
+              color: const Color(0xFF141414),
+              borderRadius: borderRadius,
+              border: Border.all(color: Colors.white24),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CustomPaint(
+                  size: Size(16, 16),
+                  painter: _PlayStoreLogoPainter(),
+                ),
+                SizedBox(width: 8),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'GET IT ON',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 8,
+                        height: 1.1,
+                      ),
+                    ),
+                    Text(
+                      'Google Play',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        height: 1.15,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PlayStoreLogoPainter extends CustomPainter {
+  const _PlayStoreLogoPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scaleX = size.width / 16;
+    final scaleY = size.height / 16;
+    canvas.save();
+    canvas.scale(scaleX, scaleY);
+    _drawPolygon(canvas, const [
+      Offset(1.5, 1.2),
+      Offset(8.1, 8),
+      Offset(1.5, 14.8),
+    ], const Color(0xFF4285F4));
+    _drawPolygon(canvas, const [
+      Offset(1.5, 1.2),
+      Offset(14.5, 7.2),
+      Offset(9.8, 8),
+      Offset(8.1, 8),
+    ], const Color(0xFF34A853));
+    _drawPolygon(canvas, const [
+      Offset(1.5, 14.8),
+      Offset(8.1, 8),
+      Offset(9.8, 8),
+      Offset(14.5, 8.8),
+    ], const Color(0xFFFBBC04));
+    _drawPolygon(canvas, const [
+      Offset(9.8, 8),
+      Offset(14.5, 7.2),
+      Offset(16, 8),
+      Offset(14.5, 8.8),
+    ], const Color(0xFFEA4335));
+    canvas.restore();
+  }
+
+  void _drawPolygon(Canvas canvas, List<Offset> points, Color color) {
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (final point in points.skip(1)) {
+      path.lineTo(point.dx, point.dy);
+    }
+    path.close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PlayStoreLogoPainter oldDelegate) => false;
 }
 
 class _AnimatedSportBall extends StatelessWidget {
