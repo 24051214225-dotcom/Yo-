@@ -30,6 +30,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   bool _loading = true;
   bool _generatingInvoice = false;
   String? _error;
+  final Set<int> _reviewingBookingIds = {};
+  final Set<int> _reviewedBookingIds = {};
 
   @override
   void initState() {
@@ -102,6 +104,120 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       }
     } finally {
       if (mounted) setState(() => _generatingInvoice = false);
+    }
+  }
+
+  Future<void> _reviewBooking(BookingModel booking) async {
+    final controller = TextEditingController();
+    var selectedRating = 5;
+    final draft = await showDialog<_ReviewDraft>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Beri Ulasan'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                booking.fieldName,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Penilaian',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(
+                  5,
+                  (index) => IconButton(
+                    tooltip: '${index + 1} bintang',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () =>
+                        setDialogState(() => selectedRating = index + 1),
+                    icon: Icon(
+                      index < selectedRating
+                          ? Icons.star_rounded
+                          : Icons.star_outline_rounded,
+                      color: Colors.amber,
+                      size: 31,
+                    ),
+                  ),
+                ),
+              ),
+              TextField(
+                controller: controller,
+                maxLines: 3,
+                maxLength: 500,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Komentar (opsional)',
+                  hintText: 'Ceritakan pengalaman bermainmu',
+                  alignLabelWithHint: true,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(
+                dialogContext,
+                _ReviewDraft(selectedRating, controller.text.trim()),
+              ),
+              child: const Text('Kirim Ulasan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    if (draft == null || !mounted) return;
+
+    final userName = booking.userName?.trim();
+    if (userName == null || userName.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profil pengguna tidak tersedia.')),
+      );
+      return;
+    }
+
+    setState(() => _reviewingBookingIds.add(booking.id));
+    try {
+      await _fieldService.submitReview(
+        fieldId: booking.fieldId,
+        bookingId: booking.id,
+        userName: userName,
+        rating: draft.rating,
+        comment: draft.comment.isEmpty ? null : draft.comment,
+      );
+      if (!mounted) return;
+      setState(() => _reviewedBookingIds.add(booking.id));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Terima kasih, ulasanmu berhasil dikirim.'),
+        ),
+      );
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    } on FormatException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _reviewingBookingIds.remove(booking.id));
     }
   }
 
@@ -420,7 +536,12 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
               ..._bookings.map(
                 (booking) => _BookingCard(
                   booking: booking,
+                  hasReview:
+                      booking.hasReview ||
+                      _reviewedBookingIds.contains(booking.id),
+                  reviewSubmitting: _reviewingBookingIds.contains(booking.id),
                   onPay: () => _payBooking(booking),
+                  onReview: () => _reviewBooking(booking),
                   onShowTicket: () => _showETicket(booking),
                   onInvoice: () => _downloadInvoice(booking),
                   invoiceBusy: _generatingInvoice,
@@ -499,14 +620,20 @@ class _HistoryFilter extends StatelessWidget {
 class _BookingCard extends StatelessWidget {
   const _BookingCard({
     required this.booking,
+    required this.hasReview,
+    required this.reviewSubmitting,
     required this.onPay,
+    required this.onReview,
     required this.onShowTicket,
     required this.onInvoice,
     required this.invoiceBusy,
   });
 
   final BookingModel booking;
+  final bool hasReview;
+  final bool reviewSubmitting;
   final VoidCallback onPay;
+  final VoidCallback onReview;
   final VoidCallback onShowTicket;
   final VoidCallback onInvoice;
   final bool invoiceBusy;
@@ -519,6 +646,9 @@ class _BookingCard extends StatelessWidget {
         (booking.paymentStatus == 'paid' || booking.status == 'completed');
     final canPay =
         booking.paymentStatus != 'paid' && booking.status != 'cancelled';
+    final canReview =
+        booking.status != 'cancelled' &&
+        (booking.paymentStatus == 'paid' || booking.status == 'completed');
     final statusColor = switch (booking.status) {
       'confirmed' => colorScheme.primary,
       'cancelled' => colorScheme.error,
@@ -642,7 +772,7 @@ class _BookingCard extends StatelessWidget {
                       ),
                     ),
                   ],
-                  if (canShowTicket || canPay) ...[
+                  if (canShowTicket || canPay || canReview) ...[
                     const SizedBox(height: 5),
                     Align(
                       alignment: Alignment.centerRight,
@@ -650,6 +780,39 @@ class _BookingCard extends StatelessWidget {
                         alignment: WrapAlignment.end,
                         spacing: 2,
                         children: [
+                          if (canReview && hasReview)
+                            TextButton.icon(
+                              onPressed: null,
+                              icon: const Icon(
+                                Icons.star_rounded,
+                                size: 17,
+                                color: Colors.amber,
+                              ),
+                              label: const Text('Sudah Diulas'),
+                              style: TextButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            )
+                          else if (canReview)
+                            TextButton.icon(
+                              onPressed: reviewSubmitting ? null : onReview,
+                              icon: reviewSubmitting
+                                  ? const SizedBox.square(
+                                      dimension: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(
+                                      Icons.rate_review_outlined,
+                                      size: 17,
+                                    ),
+                              label: const Text('Beri Ulasan'),
+                              style: TextButton.styleFrom(
+                                foregroundColor: colorScheme.primary,
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ),
                           if (booking.paymentStatus == 'paid')
                             TextButton.icon(
                               onPressed: invoiceBusy ? null : onInvoice,
@@ -708,6 +871,13 @@ class _BookingCard extends StatelessWidget {
         ? value
         : DateFormat('d MMM yyyy', 'id_ID').format(date);
   }
+}
+
+class _ReviewDraft {
+  const _ReviewDraft(this.rating, this.comment);
+
+  final int rating;
+  final String comment;
 }
 
 class _PaymentBadge extends StatelessWidget {

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/field_model.dart';
+import '../models/field_review_model.dart';
 import '../models/payment_method.dart';
 import '../services/api_exception.dart';
 import '../services/booking_service.dart';
@@ -35,9 +36,12 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
   final _bookingService = BookingService();
   DateTime _selectedDate = DateUtils.dateOnly(DateTime.now());
   List<AvailabilitySlot> _slots = [];
+  List<FieldReviewModel> _reviews = [];
   final List<String> _selectedSlots = [];
   String? _error;
+  String? _reviewsError;
   bool _loading = true;
+  bool _reviewsLoading = true;
   bool _booking = false;
   Timer? _availabilityRefresh;
   int _availabilityRequest = 0;
@@ -57,6 +61,7 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
   void initState() {
     super.initState();
     _loadAvailability();
+    _loadReviews();
     _availabilityRefresh = Timer.periodic(const Duration(seconds: 20), (_) {
       if (mounted && !_loading && !_booking) _loadAvailability();
     });
@@ -80,6 +85,23 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
   int get _primeTimeFee => _isPrimeTime ? (_basePrice * 0.2).round() : 0;
 
   int get _subtotal => _basePrice + _primeTimeFee;
+
+  Future<void> _loadReviews() async {
+    setState(() {
+      _reviewsLoading = true;
+      _reviewsError = null;
+    });
+    try {
+      final reviews = await _fieldService.getReviews(widget.field.id);
+      if (mounted) setState(() => _reviews = reviews);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _reviewsError = error.message);
+    } on FormatException catch (error) {
+      if (mounted) setState(() => _reviewsError = error.message);
+    } finally {
+      if (mounted) setState(() => _reviewsLoading = false);
+    }
+  }
 
   Future<void> _loadAvailability() async {
     final requestId = ++_availabilityRequest;
@@ -356,6 +378,13 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
   Widget build(BuildContext context) {
     final selectedStartTime = _selectedStartTime;
     final selectedEndTime = _selectedEndTime;
+    final totalReviews = _reviews.isEmpty
+        ? widget.field.totalReviews
+        : _reviews.length;
+    final averageRating = _reviews.isEmpty
+        ? widget.field.averageRating
+        : _reviews.fold<int>(0, (total, review) => total + review.rating) /
+              _reviews.length;
     return Scaffold(
       appBar: AppBar(title: const Text('Detail lapangan')),
       body: RefreshIndicator(
@@ -544,6 +573,52 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
                 ),
               ),
             ],
+            const SizedBox(height: 24),
+            Text(
+              'Rating & Ulasan',
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 8),
+            if (totalReviews > 0)
+              Row(
+                children: [
+                  const Icon(Icons.star_rounded, color: Colors.amber, size: 22),
+                  const SizedBox(width: 5),
+                  Text(
+                    '${averageRating.toStringAsFixed(1)} / 5',
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w900),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '· $totalReviews ulasan',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              )
+            else
+              Text(
+                'Belum ada ulasan untuk lapangan ini.',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            if (_reviewsLoading) ...[
+              const SizedBox(height: 12),
+              const LinearProgressIndicator(),
+            ] else if (_reviewsError != null) ...[
+              const SizedBox(height: 10),
+              _AvailabilityError(
+                message: _reviewsError!,
+                onRetry: _loadReviews,
+              ),
+            ] else if (_reviews.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              ..._reviews.map((review) => _FieldReviewTile(review: review)),
+            ],
           ],
         ),
       ),
@@ -616,6 +691,72 @@ class _FieldDetailScreenState extends State<FieldDetailScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FieldReviewTile extends StatelessWidget {
+  const _FieldReviewTile({required this.review});
+
+  final FieldReviewModel review;
+
+  @override
+  Widget build(BuildContext context) {
+    final date = DateTime.tryParse(review.createdAt ?? '');
+    final dateLabel = date == null
+        ? ''
+        : DateFormat('d MMM yyyy', 'id_ID').format(date);
+    final comment = review.comment?.trim() ?? '';
+
+    return Card(
+      margin: const EdgeInsets.only(top: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    review.userName,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.star_rounded,
+                      color: Colors.amber,
+                      size: 17,
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      '${review.rating}/5',
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            if (dateLabel.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                dateLabel,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+            if (comment.isNotEmpty) ...[
+              const SizedBox(height: 9),
+              Text(comment, style: const TextStyle(height: 1.45)),
+            ],
+          ],
         ),
       ),
     );

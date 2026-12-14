@@ -97,3 +97,25 @@ CREATE TABLE IF NOT EXISTS bookings (
   CONSTRAINT chk_bookings_time_range
     CHECK (start_time < end_time)
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS field_reviews (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    field_id INT UNSIGNED NOT NULL,
+    booking_id INT UNSIGNED DEFAULT NULL,
+    user_name VARCHAR(100) NOT NULL,
+    rating TINYINT UNSIGNED NOT NULL,
+    comment TEXT DEFAULT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_field_reviews_booking_id (booking_id),
+    KEY idx_field_reviews_field_created (field_id, created_at),
+    CONSTRAINT fk_field_reviews_field
+      FOREIGN KEY (field_id) REFERENCES fields (id)
+      ON UPDATE CASCADE
+      ON DELETE CASCADE,
+    CONSTRAINT fk_field_reviews_booking
+      FOREIGN KEY (booking_id) REFERENCES bookings (id)
+      ON UPDATE CASCADE
+      ON DELETE SET NULL,
+    CONSTRAINT chk_field_reviews_rating CHECK (rating BETWEEN 1 AND 5)
+) ENGINE=InnoDB;

@@ -718,12 +718,23 @@ class _FieldCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              Text(
-                field.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w800),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      field.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  _FieldRatingBadge(
+                    averageRating: field.averageRating,
+                    totalReviews: field.totalReviews,
+                  ),
+                ],
               ),
               const SizedBox(height: 5),
               Row(
@@ -761,6 +772,48 @@ class _FieldCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _FieldRatingBadge extends StatelessWidget {
+  const _FieldRatingBadge({
+    required this.averageRating,
+    required this.totalReviews,
+  });
+
+  final double averageRating;
+  final int totalReviews;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.star_rounded, color: Colors.amber, size: 15),
+          const SizedBox(width: 2),
+          Text(
+            totalReviews == 0 ? 'Baru' : averageRating.toStringAsFixed(1),
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+          ),
+          if (totalReviews > 0) ...[
+            const SizedBox(width: 2),
+            Text(
+              '($totalReviews)',
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 10,
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

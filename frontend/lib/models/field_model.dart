@@ -7,6 +7,8 @@ class FieldModel {
     required this.pricePerHour,
     required this.openHour,
     required this.closeHour,
+    this.averageRating = 0,
+    this.totalReviews = 0,
     this.imageUrl,
     this.description,
     this.address,
@@ -22,6 +24,8 @@ class FieldModel {
   final int pricePerHour;
   final String openHour;
   final String closeHour;
+  final double averageRating;
+  final int totalReviews;
 
   factory FieldModel.fromJson(Map<String, dynamic> json) {
     return FieldModel(
@@ -35,6 +39,8 @@ class FieldModel {
       pricePerHour: _asInt(json['price_per_hour']),
       openHour: json['open_hour'] as String? ?? '08:00:00',
       closeHour: json['close_hour'] as String? ?? '23:00:00',
+      averageRating: _asDouble(json['average_rating']),
+      totalReviews: _asInt(json['total_reviews']),
     );
   }
 }
@@ -69,4 +75,9 @@ int _asInt(Object? value) {
   if (value is int) return value;
   if (value is num) return value.toInt();
   return int.tryParse(value?.toString() ?? '') ?? 0;
+}
+
+double _asDouble(Object? value) {
+  if (value is num) return value.toDouble();
+  return double.tryParse(value?.toString() ?? '') ?? 0;
 }

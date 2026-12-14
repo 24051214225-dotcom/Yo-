@@ -14,6 +14,8 @@ class BookingModel {
     required this.paymentStatus,
     this.promoCode,
     this.discountAmount = 0,
+    this.userName,
+    this.hasReview = false,
     this.createdAt,
     this.checkedInAt,
   });
@@ -34,6 +36,8 @@ class BookingModel {
   final int discountAmount;
   final String? createdAt;
   final String? checkedInAt;
+  final String? userName;
+  final bool hasReview;
 
   int get durationHours {
     final minutes = _timeToMinutes(endTime) - _timeToMinutes(startTime);
@@ -56,6 +60,8 @@ class BookingModel {
       paymentStatus: json['payment_status'] as String? ?? 'unpaid',
       promoCode: json['promo_code'] as String?,
       discountAmount: _asInt(json['discount_amount']),
+      userName: json['user_name'] as String?,
+      hasReview: _asBool(json['has_review']),
       createdAt: json['created_at'] as String?,
       checkedInAt: json['checked_in_at'] as String?,
     );
@@ -76,3 +82,5 @@ int _asInt(Object? value) {
   if (value is num) return value.toInt();
   return int.tryParse(value?.toString() ?? '') ?? 0;
 }
+
+bool _asBool(Object? value) => value == true || value == 1 || value == '1';

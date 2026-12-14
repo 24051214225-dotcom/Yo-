@@ -318,10 +318,15 @@ const checkInBooking = asyncHandler(async (req, res) => {
               c.id AS category_id, c.name AS category_name, b.booking_date,
               b.start_time, b.end_time, b.total_price, b.payment_method,
               b.payment_status, b.promo_code, b.discount_amount,
-              b.status, b.checked_in_at, b.created_at
+              b.status, b.checked_in_at, b.created_at, u.name AS user_name,
+              EXISTS (
+                SELECT 1 FROM field_reviews AS review
+                WHERE review.booking_id = b.id
+              ) AS has_review
        FROM bookings b
        JOIN fields f ON f.id = b.field_id
        JOIN categories c ON c.id = f.category_id
+       JOIN users u ON u.id = b.user_id
        WHERE b.id = ? AND b.user_id = ?`,
       [bookingId, req.user.id]
     );
@@ -357,10 +362,15 @@ const getMyBookings = asyncHandler(async (req, res) => {
             c.id AS category_id, c.name AS category_name, b.booking_date,
             b.start_time, b.end_time, b.total_price, b.payment_method,
             b.payment_status, b.promo_code, b.discount_amount,
-            b.status, b.checked_in_at, b.created_at
+            b.status, b.checked_in_at, b.created_at, u.name AS user_name,
+            EXISTS (
+              SELECT 1 FROM field_reviews AS review
+              WHERE review.booking_id = b.id
+            ) AS has_review
      FROM bookings b
      JOIN fields f ON f.id = b.field_id
      JOIN categories c ON c.id = f.category_id
+     JOIN users u ON u.id = b.user_id
      WHERE ${conditions.join(' AND ')}
      ORDER BY b.booking_date DESC, b.start_time DESC`,
     values

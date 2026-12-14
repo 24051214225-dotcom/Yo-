@@ -8,6 +8,15 @@ const {
   timeToMinutes
 } = require('../utils/validation');
 
+const FIELD_RATING_JOIN = `
+  LEFT JOIN (
+    SELECT field_id, ROUND(AVG(rating), 1) AS average_rating,
+           COUNT(*) AS total_reviews
+    FROM field_reviews
+    GROUP BY field_id
+  ) AS review_summary ON review_summary.field_id = f.id
+`;
+
 const listCategories = asyncHandler(async (req, res) => {
   const [categories] = await pool.execute(
     `SELECT id, name, description
@@ -45,9 +54,12 @@ const listFields = asyncHandler(async (req, res) => {
   const [fields] = await pool.execute(
     `SELECT f.id, f.category_id, c.name AS category_name, f.name, f.description,
             f.address, f.image_url, f.price_per_hour, f.open_hour, f.close_hour,
-            f.created_at
+            f.created_at,
+            COALESCE(review_summary.average_rating, 0) AS average_rating,
+            COALESCE(review_summary.total_reviews, 0) AS total_reviews
      FROM fields f
      JOIN categories c ON c.id = f.category_id
+     ${FIELD_RATING_JOIN}
      ${where}
      ORDER BY c.name, f.id`,
     values
@@ -64,9 +76,12 @@ const getFieldById = asyncHandler(async (req, res) => {
   const [fields] = await pool.execute(
     `SELECT f.id, f.category_id, c.name AS category_name, f.name, f.description,
             f.address, f.image_url, f.price_per_hour, f.open_hour, f.close_hour,
-            f.created_at
+            f.created_at,
+            COALESCE(review_summary.average_rating, 0) AS average_rating,
+            COALESCE(review_summary.total_reviews, 0) AS total_reviews
      FROM fields f
      JOIN categories c ON c.id = f.category_id
+     ${FIELD_RATING_JOIN}
      WHERE f.id = ?
      LIMIT 1`,
     [fieldId]

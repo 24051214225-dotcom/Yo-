@@ -47,3 +47,14 @@ VALUES
   (3, 1, 5, '2026-11-28', '19:00:00', '20:00:00', 300000, 'Bayar di Tempat', 'unpaid', 'cancelled'),
   (4, 1, 2, '2026-12-02', '20:00:00', '21:00:00', 150000, 'QRIS', 'unpaid', 'confirmed'),
   (5, 1, 6, '2026-12-03', '16:00:00', '18:00:00', 700000, 'Transfer Bank VA', 'unpaid', 'pending');
+
+INSERT INTO field_reviews (
+  field_id, booking_id, user_name, rating, comment
+)
+VALUES
+  (1, NULL, 'Rizky Pratama', 5, 'Lapangan bersih dan fasilitasnya nyaman.'),
+  (2, NULL, 'Dina Maharani', 4, 'Lokasi mudah dijangkau, pelayanan ramah.'),
+  (3, NULL, 'Fajar Ramadhan', 5, 'Court terawat dan raketnya berkualitas.'),
+  (4, NULL, 'Nadia Putri', 4, 'Tempat nyaman untuk bermain bersama teman.'),
+  (5, NULL, 'Bagas Santoso', 5, 'Rumput lapangan bagus dan area cukup luas.'),
+  (6, NULL, 'Salsa Amelia', 5, 'Fasilitas lengkap, akan bermain lagi.');

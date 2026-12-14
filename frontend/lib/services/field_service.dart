@@ -1,5 +1,6 @@
 import '../models/category_model.dart';
 import '../models/field_model.dart';
+import '../models/field_review_model.dart';
 import 'api_client.dart';
 
 class FieldService {
@@ -29,6 +30,35 @@ class FieldService {
       query: {'date': date},
     );
     return _parseList(response['slots'], AvailabilitySlot.fromJson);
+  }
+
+  Future<List<FieldReviewModel>> getReviews(int fieldId) async {
+    final response = await _client.get('fields/$fieldId/reviews');
+    return _parseList(response['reviews'], FieldReviewModel.fromJson);
+  }
+
+  Future<FieldReviewModel> submitReview({
+    required int fieldId,
+    required int bookingId,
+    required String userName,
+    required int rating,
+    String? comment,
+  }) async {
+    final response = await _client.post(
+      'fields/$fieldId/reviews',
+      authenticated: true,
+      body: {
+        'booking_id': bookingId,
+        'user_name': userName,
+        'rating': rating,
+        'comment': comment,
+      },
+    );
+    final review = response['review'];
+    if (review is! Map<String, dynamic>) {
+      throw const FormatException('Respons ulasan dari server tidak valid.');
+    }
+    return FieldReviewModel.fromJson(review);
   }
 }
 
