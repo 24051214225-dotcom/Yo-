@@ -102,7 +102,10 @@ class _AyoSewaAppState extends State<AyoSewaApp> {
           home: _restoring
               ? const _StartupScreen()
               : _session == null
-              ? LoginScreen(onAuthenticated: _onAuthenticated)
+              ? LoginScreen(
+                  onAuthenticated: _onAuthenticated,
+                  onToggleTheme: _toggleTheme,
+                )
               : MainNavigation(
                   session: _session!,
                   onLogout: _logout,

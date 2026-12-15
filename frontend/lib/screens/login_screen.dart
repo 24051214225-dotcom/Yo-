@@ -14,9 +14,14 @@ const _loginFieldSurface = Color(0xFFFFF0F0);
 const _loginFieldAccent = Color(0xFFE57373);
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({required this.onAuthenticated, super.key});
+  const LoginScreen({
+    required this.onAuthenticated,
+    required this.onToggleTheme,
+    super.key,
+  });
 
   final ValueChanged<AuthSession> onAuthenticated;
+  final VoidCallback onToggleTheme;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -79,8 +84,17 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final backgroundColor = isDark ? const Color(0xFF121010) : _loginBackground;
+    final inkColor = isDark ? const Color(0xFFF5F5F5) : _loginInk;
+    final secondaryTextColor = isDark
+        ? Colors.white70
+        : _loginInk.withValues(alpha: 0.68);
+    final accentColor = isDark ? const Color(0xFFFF8A80) : AppTheme.deepRed;
+    final primaryColor = isDark ? const Color(0xFFE53935) : AppTheme.sportRed;
+
     return Scaffold(
-      backgroundColor: _loginBackground,
+      backgroundColor: backgroundColor,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) => Stack(
@@ -93,7 +107,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   width: 250,
                   height: 250,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFCDD2).withValues(alpha: 0.65),
+                    color: isDark
+                        ? const Color(0xFFB71C1C).withValues(alpha: 0.22)
+                        : const Color(0xFFFFCDD2).withValues(alpha: 0.65),
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -105,12 +121,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   width: 285,
                   height: 285,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFE0B2).withValues(alpha: 0.5),
+                    color: isDark
+                        ? const Color(0xFF4E1A1A).withValues(alpha: 0.25)
+                        : const Color(0xFFFFE0B2).withValues(alpha: 0.5),
                     shape: BoxShape.circle,
                   ),
                 ),
               ),
-              Positioned(top: 2, right: 6, child: const LanguageToggleButton()),
               Center(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(24, 58, 24, 24),
@@ -119,13 +136,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const _SportLoginIllustration(),
+                        _SportLoginIllustration(isDark: isDark),
                         const SizedBox(height: 12),
                         Text(
                           'AYO[BOOKING]',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: AppTheme.deepRed.withValues(alpha: 0.82),
+                            color: accentColor,
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 3.2,
@@ -136,11 +153,11 @@ class _LoginScreenState extends State<LoginScreen> {
                           tr(
                             context,
                             'Main seru, jadwal pasti.',
-                            'Great games, plans made easy.',
+                            'Play great, lock your schedule.',
                           ),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: _loginInk,
+                          style: TextStyle(
+                            color: inkColor,
                             fontSize: 26,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.7,
@@ -151,11 +168,11 @@ class _LoginScreenState extends State<LoginScreen> {
                           tr(
                             context,
                             'Masuk untuk cari dan booking lapangan futsal, mini soccer, hingga padel favoritmu.',
-                            'Sign in to find and book your favorite futsal, mini soccer, or padel court.',
+                            'Sign in to find and book your favorite futsal, mini soccer, or padel courts.',
                           ),
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: _loginInk.withValues(alpha: 0.68),
+                            color: secondaryTextColor,
                             fontSize: 14,
                             height: 1.5,
                           ),
@@ -163,12 +180,21 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(height: 23),
                         Container(
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: isDark
+                                ? const Color(0xFF1E1A1A)
+                                : Colors.white,
                             borderRadius: BorderRadius.circular(30),
+                            border: Border.all(
+                              color: isDark
+                                  ? Colors.white10
+                                  : Colors.transparent,
+                            ),
                             boxShadow: [
                               BoxShadow(
-                                color: AppTheme.deepRed.withValues(alpha: 0.07),
-                                blurRadius: 34,
+                                color: isDark
+                                    ? Colors.black.withValues(alpha: 0.24)
+                                    : AppTheme.deepRed.withValues(alpha: 0.07),
+                                blurRadius: isDark ? 26 : 34,
                                 offset: const Offset(0, 16),
                               ),
                             ],
@@ -180,9 +206,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Text(
-                                  tr(context, 'Selamat datang', 'Welcome'),
-                                  style: const TextStyle(
-                                    color: _loginInk,
+                                  tr(context, 'Selamat datang', 'Welcome back'),
+                                  style: TextStyle(
+                                    color: inkColor,
                                     fontSize: 21,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -195,7 +221,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     'Enter your account email and password.',
                                   ),
                                   style: TextStyle(
-                                    color: _loginInk.withValues(alpha: 0.62),
+                                    color: secondaryTextColor,
                                     fontSize: 13,
                                     height: 1.4,
                                   ),
@@ -209,15 +235,27 @@ class _LoginScreenState extends State<LoginScreen> {
                                     context,
                                     label: tr(context, 'Email', 'Email'),
                                     icon: Icons.alternate_email_rounded,
+                                    isDark: isDark,
+                                    primaryColor: primaryColor,
+                                    accentColor: accentColor,
                                   ),
-                                  validator: (value) =>
-                                      value == null || !value.contains('@')
-                                      ? tr(
-                                          context,
-                                          'Masukkan email yang valid.',
-                                          'Enter a valid email.',
-                                        )
-                                      : null,
+                                  validator: (value) {
+                                    if (value == null || value.trim().isEmpty) {
+                                      return tr(
+                                        context,
+                                        'Email wajib diisi',
+                                        'Email is required',
+                                      );
+                                    }
+                                    if (!value.contains('@')) {
+                                      return tr(
+                                        context,
+                                        'Masukkan email yang valid.',
+                                        'Enter a valid email.',
+                                      );
+                                    }
+                                    return null;
+                                  },
                                 ),
                                 const SizedBox(height: 14),
                                 TextFormField(
@@ -229,10 +267,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                         context,
                                         label: tr(
                                           context,
-                                          'Password',
+                                          'Kata sandi',
                                           'Password',
                                         ),
                                         icon: Icons.lock_outline_rounded,
+                                        isDark: isDark,
+                                        primaryColor: primaryColor,
+                                        accentColor: accentColor,
                                       ).copyWith(
                                         suffixIcon: IconButton(
                                           tooltip: _obscurePassword
@@ -254,9 +295,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                             _obscurePassword
                                                 ? Icons.visibility_outlined
                                                 : Icons.visibility_off_outlined,
-                                            color: _loginInk.withValues(
-                                              alpha: 0.55,
-                                            ),
+                                            color: secondaryTextColor,
                                           ),
                                         ),
                                       ),
@@ -264,8 +303,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                       value == null || value.isEmpty
                                       ? tr(
                                           context,
-                                          'Password wajib diisi.',
-                                          'Password is required.',
+                                          'Kata sandi wajib diisi',
+                                          'Password is required',
                                         )
                                       : null,
                                   onFieldSubmitted: (_) => _login(),
@@ -286,9 +325,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ),
                                     ),
                                     style: TextButton.styleFrom(
-                                      foregroundColor: _loginInk.withValues(
-                                        alpha: 0.7,
-                                      ),
+                                      foregroundColor: accentColor,
                                       visualDensity: VisualDensity.compact,
                                     ),
                                   ),
@@ -299,7 +336,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   child: FilledButton(
                                     onPressed: _loading ? null : _login,
                                     style: FilledButton.styleFrom(
-                                      backgroundColor: AppTheme.sportRed,
+                                      backgroundColor: primaryColor,
                                       foregroundColor: Colors.white,
                                       shape: RoundedRectangleBorder(
                                         borderRadius: BorderRadius.circular(18),
@@ -319,7 +356,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                                 MainAxisAlignment.center,
                                             children: [
                                               Text(
-                                                tr(context, 'Masuk', 'Sign in'),
+                                                tr(context, 'Masuk', 'Sign In'),
                                                 style: const TextStyle(
                                                   fontWeight: FontWeight.w700,
                                                 ),
@@ -342,19 +379,17 @@ class _LoginScreenState extends State<LoginScreen> {
                                       tr(
                                         context,
                                         'Belum punya akun?',
-                                        'Don’t have an account?',
+                                        "Don't have an account?",
                                       ),
                                       style: TextStyle(
-                                        color: _loginInk.withValues(
-                                          alpha: 0.72,
-                                        ),
+                                        color: secondaryTextColor,
                                         fontSize: 13,
                                       ),
                                     ),
                                     TextButton(
                                       onPressed: _openRegister,
                                       style: TextButton.styleFrom(
-                                        foregroundColor: AppTheme.sportRed,
+                                        foregroundColor: primaryColor,
                                         visualDensity: VisualDensity.compact,
                                       ),
                                       child: Text(
@@ -379,17 +414,49 @@ class _LoginScreenState extends State<LoginScreen> {
                           tr(
                             context,
                             'Ayo[Booking] · sewa lapangan jadi lebih mudah',
-                            'Ayo[Booking] · booking a field made easy',
+                            'Ayo[Booking] · court booking made easier',
                           ),
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: _loginInk.withValues(alpha: 0.55),
+                            color: secondaryTextColor,
                             fontSize: 11,
                             letterSpacing: 0.2,
                           ),
                         ),
                       ],
                     ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 4,
+                right: 8,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: tr(
+                          context,
+                          isDark
+                              ? 'Aktifkan tema terang'
+                              : 'Aktifkan tema gelap',
+                          isDark
+                              ? 'Switch to light mode'
+                              : 'Switch to dark mode',
+                        ),
+                        onPressed: widget.onToggleTheme,
+                        icon: Icon(
+                          isDark
+                              ? Icons.light_mode_outlined
+                              : Icons.dark_mode_outlined,
+                          color: accentColor,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const LanguageToggleButton(),
+                    ],
                   ),
                 ),
               ),
@@ -405,20 +472,25 @@ InputDecoration _inputDecoration(
   BuildContext context, {
   required String label,
   required IconData icon,
+  required bool isDark,
+  required Color primaryColor,
+  required Color accentColor,
 }) {
   final border = OutlineInputBorder(
     borderRadius: BorderRadius.circular(18),
-    borderSide: const BorderSide(color: Color(0xFFF1DADA)),
+    borderSide: BorderSide(
+      color: isDark ? Colors.white10 : const Color(0xFFF1DADA),
+    ),
   );
   return InputDecoration(
     labelText: label,
-    prefixIcon: Icon(icon, color: AppTheme.deepRed.withValues(alpha: 0.72)),
+    prefixIcon: Icon(icon, color: accentColor),
     filled: true,
-    fillColor: Colors.white,
+    fillColor: isDark ? const Color(0xFF2A2323) : Colors.white,
     border: border,
     enabledBorder: border,
     focusedBorder: border.copyWith(
-      borderSide: const BorderSide(color: AppTheme.sportRed, width: 1.5),
+      borderSide: BorderSide(color: primaryColor, width: 1.5),
     ),
     errorBorder: border.copyWith(
       borderSide: BorderSide(color: Theme.of(context).colorScheme.error),
@@ -433,7 +505,9 @@ InputDecoration _inputDecoration(
 }
 
 class _SportLoginIllustration extends StatelessWidget {
-  const _SportLoginIllustration();
+  const _SportLoginIllustration({required this.isDark});
+
+  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
@@ -448,7 +522,7 @@ class _SportLoginIllustration extends StatelessWidget {
             bottom: 0,
             height: 91,
             child: CustomPaint(
-              painter: _MiniFieldPainter(),
+              painter: _MiniFieldPainter(isDark: isDark),
               child: const SizedBox.expand(),
             ),
           ),
@@ -456,11 +530,11 @@ class _SportLoginIllustration extends StatelessWidget {
             width: 82,
             height: 82,
             decoration: BoxDecoration(
-              color: AppTheme.sportRed,
+              color: isDark ? const Color(0xFFE53935) : AppTheme.sportRed,
               borderRadius: BorderRadius.circular(27),
               boxShadow: [
                 BoxShadow(
-                  color: AppTheme.deepRed.withValues(alpha: 0.14),
+                  color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.14),
                   blurRadius: 20,
                   offset: const Offset(0, 8),
                 ),
@@ -479,16 +553,23 @@ class _SportLoginIllustration extends StatelessWidget {
 }
 
 class _MiniFieldPainter extends CustomPainter {
+  const _MiniFieldPainter({required this.isDark});
+
+  final bool isDark;
+
   @override
   void paint(Canvas canvas, Size size) {
     final fieldRect = Rect.fromLTWH(3, 5, size.width - 6, size.height - 10);
-    final fieldPaint = Paint()..color = _loginFieldSurface;
+    final fieldPaint = Paint()
+      ..color = isDark ? const Color(0xFF2A2323) : _loginFieldSurface;
     final linePaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.96)
+      ..color = isDark
+          ? Colors.white.withValues(alpha: 0.4)
+          : Colors.white.withValues(alpha: 0.96)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
     final centerPaint = Paint()
-      ..color = _loginFieldAccent
+      ..color = isDark ? const Color(0xFFE57373) : _loginFieldAccent
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.4;
 
@@ -509,5 +590,6 @@ class _MiniFieldPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _MiniFieldPainter oldDelegate) =>
+      oldDelegate.isDark != isDark;
 }
