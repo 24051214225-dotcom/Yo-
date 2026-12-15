@@ -102,6 +102,10 @@ void main() {
     expect(find.text('Sign In'), findsOneWidget);
     expect(find.text("Don't have an account?"), findsOneWidget);
     expect(find.text('Create account'), findsOneWidget);
+    expect(find.text('Use demo account'), findsNothing);
+    expect(find.text('Isi akun demo'), findsNothing);
+    expect(find.text('test@ayo-booking.local'), findsNothing);
+    expect(find.text('AyoDemo#2026'), findsNothing);
     expect(
       find.text('Ayo[Booking] · court booking made easier'),
       findsOneWidget,

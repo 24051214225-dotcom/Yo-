@@ -67,13 +67,6 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  void _fillDemoAccount() {
-    setState(() {
-      _emailController.text = 'test@ayo-booking.local';
-      _passwordController.text = 'AyoDemo#2026';
-    });
-  }
-
   Future<void> _openRegister() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -309,28 +302,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       : null,
                                   onFieldSubmitted: (_) => _login(),
                                 ),
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton.icon(
-                                    onPressed: _fillDemoAccount,
-                                    icon: const Icon(
-                                      Icons.bolt_rounded,
-                                      size: 17,
-                                    ),
-                                    label: Text(
-                                      tr(
-                                        context,
-                                        'Isi akun demo',
-                                        'Use demo account',
-                                      ),
-                                    ),
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: accentColor,
-                                      visualDensity: VisualDensity.compact,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 7),
+                                const SizedBox(height: 18),
                                 SizedBox(
                                   height: 52,
                                   child: FilledButton(
