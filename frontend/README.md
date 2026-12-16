@@ -17,10 +17,9 @@ flutter run
 
 Default API URL:
 
-- Android Emulator: `http://10.0.2.2:3000/api`
-- Web, Windows, macOS, dan Linux: `http://localhost:3000/api`
+- Semua platform pada jaringan hotspot lokal: `http://172.20.10.8:3000/api`
 
-Untuk mengganti alamat API saat build/run, gunakan `--dart-define=API_BASE_URL=http://alamat-server:3000/api`. Android mengizinkan HTTP cleartext hanya pada build debug/profile untuk pengembangan lokal; gunakan HTTPS untuk deployment.
+Untuk Android Emulator, gunakan `--dart-define=API_BASE_URL=http://10.0.2.2:3000/api`. Untuk mengganti alamat API saat build/run, gunakan `--dart-define=API_BASE_URL=http://alamat-server:3000/api`. Android mengizinkan HTTP cleartext hanya pada build debug/profile untuk pengembangan lokal; gunakan HTTPS untuk deployment.
 
 Ketersediaan lapangan dimuat ulang ketika tanggal dibuka/diubah, setelah booking, saat tarik-untuk-muat-ulang, dan otomatis setiap 20 detik selama layar detail terbuka.
 
